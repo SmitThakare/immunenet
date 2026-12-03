@@ -20,7 +20,10 @@ def env_values(path: Path = Path(".env")) -> list[str]:
     vals = []
     for line in path.read_text().splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
-            v = line.split("=", 1)[1].strip().strip("'\"")
+            k, v = line.split("=", 1)
+            if not any(t in k.upper() for t in ("KEY", "SECRET", "TOKEN")):
+                continue
+            v = v.strip().strip("'\"")
             if len(v) >= 12:
                 vals.append(v)
     return vals

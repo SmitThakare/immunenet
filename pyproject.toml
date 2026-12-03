@@ -19,7 +19,8 @@ dev = ["pytest>=8", "ruff", "matplotlib"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["live: needs an LLM endpoint"]
+pythonpath = ["."]
+markers = ["live: needs an LLM endpoint", "slow: deterministic but slow"]
 addopts = "-m 'not live'"
 
 [tool.ruff]
