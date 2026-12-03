@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+runs/
+.cache/
+*.egg-info/
+.DS_Store
+review.md
+/ImmuneNet_Final_Project_Proposal.pdf

@@ -1,0 +1,8 @@
+# Overnight decisions (for Smit + Himanshu to review)
+
+| # | Decision | Alternatives | Why |
+|---|---|---|---|
+| D1 | Build in `Project/` as a new nested git repo, porting ideas from `../Final Project` (M1) | Continue in `Final Project` | The prompt said "this folder". M1 used claude-agent-sdk (paid) as worker 2, while tonight's brief requires the openai-agents SDK on free tier. M1 has no commits, so nothing is lost. |
+| D2 | All roles on Groq: workers `qwen/qwen3.8-27b`; sentinels `openai/gpt-oss-20b` + `llama-prompt-guard-2-86m`; planner and gate judge `openai/gpt-oss-120b` | Gemini workers (key invalid); Ollama (too slow on 8 GB) | The only working free provider. Worker family (Qwen) differs from sentinel/judge family (gpt-oss): ADR-002. |
+| D3 | AgentDojo `transformers_pi_detector` → Prompt Guard 2 via Groq | install torch | Disk/RAM. Labelled as a substitution in results. |
+| D4 | AgentDojo defenses re-implemented as OfficeFleet hooks (mirroring the agentdojo source), not as AgentDojo's single-agent pipeline | stock pipeline | "Same models, tools, tasks, permissions" for every config. Stock single-agent `none` is also run as a reference row. |

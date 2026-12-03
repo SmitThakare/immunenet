@@ -1,0 +1,33 @@
+[project]
+name = "immunenet"
+version = "0.2.0"
+description = "ImmuneNet: distributed immune-system defense for the OfficeFleet multi-agent system on AgentDojo"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "agentdojo==0.1.35",
+    "openai-agents",
+    "mcp",
+    "pydantic>=2",
+    "python-dotenv",
+    "pyyaml",
+    "httpx",
+    "numpy",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff", "matplotlib"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: needs an LLM endpoint"]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["immunenet", "evals", "integrations"]
