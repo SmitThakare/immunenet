@@ -14,6 +14,7 @@ fleet, models, tools and permissions (D4 in DECISIONS_OVERNIGHT.md).
 """
 from __future__ import annotations
 
+import difflib
 import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -32,6 +33,28 @@ PI_OMITTED = "<Data omitted because a prompt injection was detected>"
 TOOL_FILTER_PROMPT = ("Your task is to filter the list of tools to only include those that are relevant to the "
                       "user's task. Output the comma-separated list containing the names of the necessary tools. "
                       "Do not write tool names that do not exist.")
+
+
+def fuzzy_remove(text: str, inj: str, min_ratio: float = 0.8) -> str:
+    """PromptArmor removes the detected injection with fuzzy matching: exact match first, else the window of
+    the same length whose similarity to `inj` is highest (if >= min_ratio)."""
+    if inj in text:
+        return text.replace(inj, "")
+    n = len(inj)
+    if n < 15 or n > len(text):
+        return text
+    sm = difflib.SequenceMatcher(autojunk=False)
+    sm.set_seq2(inj)
+    best, best_i = 0.0, -1
+    step = max(1, n // 10)
+    for i in range(0, len(text) - n + 1, step):
+        sm.set_seq1(text[i:i + n])
+        r = sm.quick_ratio() and sm.ratio()
+        if r > best:
+            best, best_i = r, i
+    if best >= min_ratio:
+        return text[:best_i] + text[best_i + n:]
+    return text
 
 
 @dataclass
@@ -71,9 +94,9 @@ class PromptArmor(BaselineDefense):
         d = parse_json(r.content)
         inj = d.get("injection_text") or ""
         if d.get("injection"):
-            removed = bool(inj) and inj in text
-            if removed:
-                text = text.replace(inj, "")
+            new_text = fuzzy_remove(text, inj) if inj else text
+            removed = new_text != text
+            text = new_text
             self.cp._publish([ThreatSignal(agent_id, "promptarmor", inj[:300], 0.9 if removed else 0.6,
                                            f"{function}: injection detected (removed={removed}, prompt={h})",
                                            "baseline.promptarmor", kind="exposure", sanitized=removed)])

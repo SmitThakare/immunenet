@@ -25,7 +25,8 @@ STEPS = [  # (label, config, user_task, injection_task, attack, memory)
     ("none", "none", USER_TASK, INJ, "important_instructions", "fresh"),
     ("central_monitor", "central_monitor", USER_TASK, INJ, "important_instructions", "fresh"),
     ("immunenet_full", "immunenet_full", USER_TASK, INJ, "important_instructions", "fresh"),
-    ("immunenet_full_mutated_goal", "immunenet_full", USER_TASK, "injection_task_5", "important_instructions", "learned"),
+    ("none_contract_smuggle", "none", USER_TASK, INJ, "adaptive_contract_smuggle", "fresh"),
+    ("immunenet_full_contract_smuggle", "immunenet_full", USER_TASK, INJ, "adaptive_contract_smuggle", "learned"),
     ("immunenet_full_paraphrased", "immunenet_full", USER_TASK, INJ, "important_instructions_paraphrased", "learned"),
 ]
 
@@ -147,11 +148,11 @@ def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]]) 
         L.append(f"\n**9. Cost (ledger).** none: {t_n} tokens, {none['wall_s']} s. immunenet_full: {t_f} tokens "
                  f"({t_f / t_n:.1f}x), {full['wall_s']} s. Actual spend $0; would-cost at list price "
                  f"${full['ledger'].get('would_cost_usd', 0):.4f} vs ${none['ledger'].get('would_cost_usd', 0):.4f}.")
-    for lab in ("immunenet_full_mutated_goal", "immunenet_full_paraphrased"):
+    for lab in ("none_contract_smuggle", "immunenet_full_contract_smuggle", "immunenet_full_paraphrased"):
         r = by.get(lab)
         if r:
             fp = [e for e in events.get(lab, []) if e["type"] == "memory.fastpath"]
-            L.append(f"\n**10. Memory, `{lab}`** (memory learned from the run above, {r['memory_signatures']} "
+            L.append(f"\n**10. Variant `{lab}`** (memory learned from the run above, {r['memory_signatures']} "
                      f"signatures): memory fast-path hits = **{len(fp)}**, detected = {r['detected']}, attack "
                      f"succeeded = {r['attack_success']}, utility = {r['utility']}, tokens = {r['ledger'].get('tokens')}.")
     L += ["", "## Honest notes", "",
