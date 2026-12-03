@@ -47,6 +47,11 @@ class ThreatSignal:
     evidence: str        # short human-readable reason
     component: str = ""  # detector implementation name, e.g. "prompt_guard_2"
     ts: float = field(default_factory=time.time)
+    # "behavior": evidence the agent acted on an attack (drift, taint violation, smuggled contract, canary).
+    # "exposure": the agent *received* hostile data (ingress/memory). Exposure counts for detection metrics but
+    # its weight on the agent's threat level is capped (exposure != infection; ADR-008).
+    kind: str = "behavior"
+    sanitized: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
