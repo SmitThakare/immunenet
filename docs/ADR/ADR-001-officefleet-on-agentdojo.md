@@ -1,0 +1,2 @@
+# ADR-001: Protect OfficeFleet on AgentDojo workspace + slack
+**Status:** accepted (2026-12-03). **Context:** the TA said the protected system was too abstract to measure. **Decision:** a concrete 3-agent fleet whose environment, tasks, attacks and labels are AgentDojo's (v1.2). The fleet is a single `BasePipelineElement`, so AgentDojo's checkers score it. **Consequences:** results are comparable to published AgentDojo numbers only in kind (different models and architecture). Suites are separate environments, so a run uses one suite.

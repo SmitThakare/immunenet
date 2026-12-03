@@ -1,0 +1,2 @@
+# ADR-006: Hashed character n-gram memory instead of neural embeddings
+**Decision:** signatures are normalized text plus 4096-dim hashed char 3–5-gram vectors, matched by sliding-window cosine at 0.8. **Why:** no torch (8 GB RAM, about 2 GB free disk) and no working embedding API. **Measured:** held-out goals with the same template are caught 9/10; paraphrases 0/10 at 0.8; 0/126 benign false matches (`docs/results/memory_eval.json`). Memory is a fast path for repeats, not a semantic detector.

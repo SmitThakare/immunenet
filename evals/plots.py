@@ -7,9 +7,9 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
-from evals import metrics as M  # noqa: E402
+from evals import metrics as M
 
 FIG_DIR = Path("docs/figures")
 

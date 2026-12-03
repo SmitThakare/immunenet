@@ -10,8 +10,15 @@ import asyncio
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from agents import Agent, ModelSettings, OpenAIChatCompletionsModel, RunConfig, Runner, TracingProcessor, \
-    set_trace_processors
+from agents import (
+    Agent,
+    ModelSettings,
+    OpenAIChatCompletionsModel,
+    RunConfig,
+    Runner,
+    TracingProcessor,
+    set_trace_processors,
+)
 from agents.exceptions import AgentsException, MaxTurnsExceeded
 from openai import AsyncOpenAI
 

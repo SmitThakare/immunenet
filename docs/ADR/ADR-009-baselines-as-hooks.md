@@ -1,0 +1,2 @@
+# ADR-009: Baselines re-implemented as fleet hooks
+**Decision:** PromptArmor, a central monitor, and AgentDojo's spotlighting, repeat_user_prompt, tool_filter and PI detector are hooks on the same OfficeFleet. **Why:** same models, tools, tasks and permissions for every config. **Deviations:** the PI detector uses Prompt Guard 2 instead of DeBERTa (no torch); repeat_user_prompt applies only to Worker A's loop (the Agents SDK owns Worker B's loop).

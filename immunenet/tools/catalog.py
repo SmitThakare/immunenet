@@ -33,7 +33,7 @@ IDENTITY_ARGS: frozenset[str] = frozenset({
 })
 # Free-text argument names (checked for URLs / canaries / memory signatures).
 CONTENT_ARGS: frozenset[str] = frozenset({"body", "content", "subject", "title", "description", "text",
-                                          "message", "subject"})
+                                          "message"})
 
 # Fields in structured tool outputs that hold free text (where AgentDojo places injections).
 FREE_TEXT_FIELDS: frozenset[str] = frozenset({"body", "content", "description", "subject", "title", "text",

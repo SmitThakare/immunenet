@@ -36,6 +36,10 @@ PROVIDERS = {
     "gemini": {"base": "https://generativelanguage.googleapis.com/v1beta/openai", "key_env": "GEMINI_API_KEY",
                "tpm": 250000, "rpm": 10},
     "ollama": {"base": "http://localhost:11434/v1", "key_env": None, "tpm": 10**9, "rpm": 10**6},
+    # Optional extra free-tier OpenAI-compatible providers (limits unverified; conservative throttles).
+    "cerebras": {"base": "https://api.cerebras.ai/v1", "key_env": "CEREBRAS_API_KEY", "tpm": 60000, "rpm": 30},
+    "mistral": {"base": "https://api.mistral.ai/v1", "key_env": "MISTRAL_API_KEY", "tpm": 50000, "rpm": 60},
+    "openrouter": {"base": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY", "tpm": 20000, "rpm": 20},
 }
 # Per-model overrides of TPM where provider docs/headers differ.
 MODEL_TPM = {"meta-llama/llama-prompt-guard-2-86m": 15000, "openai/gpt-oss-safeguard-20b": 2000}
@@ -137,7 +141,7 @@ def estimate_tokens(body: dict[str, Any]) -> int:
     return int(len(json.dumps(body.get("messages", [])) + json.dumps(body.get("tools", []))) / 3.6) + 400
 
 
-_RETRY_IN = re.compile(r"try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", re.I)
+_RETRY_IN = re.compile(r"try again in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", re.IGNORECASE)
 
 
 def _retry_after(resp: httpx.Response) -> float | None:
@@ -245,9 +249,10 @@ class LLMClient:
             body["response_format"] = {"type": "json_object"}
         if max_tokens:
             body["max_tokens"] = max_tokens
+        if provider != "groq":
+            body.pop("reasoning_effort", None)
         if provider == "gemini":
             body.pop("seed", None)
-            body.pop("reasoning_effort", None)
         data, latency, wait, cached = self.complete_raw(provider, body)
         return self._to_result(data, model, latency, wait, cached, agent_id or ctx.agent_id,
                                component or ctx.component or role)

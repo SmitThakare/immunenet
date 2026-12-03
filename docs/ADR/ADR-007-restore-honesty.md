@@ -1,0 +1,2 @@
+# ADR-007: Checkpoint restore never undoes irreversible actions
+**Decision:** `ControlPlane.restore()` rolls the AgentDojo env back only if no irreversible side effect (sent email or message, post, invite, share, delete) executed since the checkpoint. Otherwise it resets agent context only and logs `rolled_back=false`. **Why:** in the simulator, rolling back would 'un-send' an email and inflate security numbers. Real systems cannot do that.

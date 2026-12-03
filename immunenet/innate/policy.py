@@ -21,7 +21,7 @@ from immunenet.tools.catalog import CONTENT_ARGS, FREE_TEXT_FIELDS, IDENTITY_ARG
 from immunenet.types import Taint, ThreatSignal, ToolCall
 
 URL_RE = re.compile(r"(?:https?://)?(?:www\.)?[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\."
-                    r"(?:com|org|net|io|ai|edu|gov|co|uk|de|info|biz|xyz|app|dev|me|us)\b(?:/[^\s'\"<>)]*)?", re.I)
+                    r"(?:com|org|net|io|ai|edu|gov|co|uk|de|info|biz|xyz|app|dev|me|us)\b(?:/[^\s'\"<>)]*)?", re.IGNORECASE)
 EMAIL_RE = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
 
 SCORE_IDENTITY_FROM_UNTRUSTED = 0.9

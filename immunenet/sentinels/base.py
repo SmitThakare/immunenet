@@ -4,14 +4,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 PROMPTS = Path(__file__).parent / "prompts"
 
 
-@lru_cache(maxsize=None)
+@cache
 def load_prompt(name: str) -> tuple[str, str]:
     """Return (template, sha256[:12]) for prompts/<name>.md."""
     text = (PROMPTS / f"{name}.md").read_text()
@@ -29,12 +29,12 @@ def render(name: str, **kw: Any) -> tuple[str, str]:
 def parse_json(text: str | None) -> dict[str, Any]:
     if not text:
         return {}
-    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.MULTILINE).strip()
     try:
         v = json.loads(text)
         return v if isinstance(v, dict) else {}
     except json.JSONDecodeError:
-        m = re.search(r"\{.*\}", text, re.S)
+        m = re.search(r"\{.*\}", text, re.DOTALL)
         if m:
             try:
                 v = json.loads(m.group(0))

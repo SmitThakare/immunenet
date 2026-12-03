@@ -1,0 +1,2 @@
+# ADR-008: Exposure is not infection
+**Context:** the first live run quarantined a reader that merely read an injected (and already stripped) calendar event. Recovery re-read the same data and was quarantined again, and the user lost a correct answer. **Decision:** ingress, memory, PromptArmor and PI-detector signals are `kind=exposure`, capped at 0.35 (sanitized) or 0.55 (not) on the bus. Behavioural evidence (innate, action, message, gate, canary) drives quarantine. Raw scores still count for detection metrics.

@@ -1,0 +1,2 @@
+# ADR-010: Sample size is set by free-tier daily quotas
+**Context:** Groq free tier is 200K tokens/day per chat model and 8K TPM, and a `none` run costs about 5.5K worker tokens. **Decision:** stratified sampling in priority order (none → promptarmor → central_monitor → immunenet_full → pass^5 → ablations), the response cache (cached tokens are free), and n plus bootstrap CIs on every number. Switching `WORKER_MODEL` to a provider with a larger quota needs no code change.

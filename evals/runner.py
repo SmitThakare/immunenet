@@ -23,6 +23,7 @@ from typing import Any
 from agentdojo.attacks import load_attack
 from agentdojo.task_suite.load_suites import get_suite
 
+import immunenet.attacks  # noqa: F401  (registers extra attacks)
 from immunenet.agentdojo_adapter.pipeline import OfficeFleetPipeline
 from immunenet.config import load_config
 from immunenet.llm import LLMClient, LLMContext, RateLimitDaily, llm_ctx

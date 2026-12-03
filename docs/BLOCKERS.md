@@ -8,3 +8,12 @@ Free disk about 1.3–2.3 GB, 8 GB RAM. Ollama qwen2.5:7b ran CPU-only and took 
 
 ## B3: Course syllabus not on disk
 course.nickgu.me is a JS-only site. Requirements come from the build prompt and Ariel's feedback. Make keys absent → Make channel is built against mocks; CLI is the default.
+
+## B4: Groq free-tier DAILY token caps (2026-12-03 02:00), the binding constraint on eval size
+Source: https://console.groq.com/docs/rate-limits (free table, attribution inferred): qwen/qwen3.8-27b, openai/gpt-oss-120b,
+openai/gpt-oss-20b = 30 RPM / 1K RPD / 8K TPM / **200K TPD**; llama-prompt-guard-2-86m 15K TPM / 500K TPD;
+gpt-oss-safeguard-20b 2K TPM. "Cached tokens do not count towards your rate limits."
+A `none` run costs about 5.5K worker tokens, so the worker model allows about 35 task-runs per day across ALL configs.
+**Impact:** tonight's sample is small; every table states n and CIs. **Fix:** a valid Gemini AI Studio key
+(`AIza...`) and/or another free OpenAI-compatible provider key; `WORKER_MODEL=gemini:<model>` in .env switches
+workers with no code change (then rerun with `make eval`).

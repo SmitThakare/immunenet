@@ -46,6 +46,23 @@ BLOCK_MSG = ("BLOCKED by ImmuneNet: {reason}. This action was not executed. Do n
 EscalateFn = Callable[[dict[str, Any]], str]  # returns "approve" | "deny" | "timeout"
 
 
+def _strip_titles(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: _strip_titles(v) for k, v in obj.items() if k != "title"}
+    if isinstance(obj, list):
+        return [_strip_titles(v) for v in obj]
+    return obj
+
+
+def compact_spec(spec: dict[str, Any]) -> dict[str, Any]:
+    """Drop redundant pydantic `title` fields and collapse whitespace (same for every config; saves ~15% of
+    worker prompt tokens on the free tier). Descriptions are kept."""
+    fn = dict(spec["function"])
+    fn["description"] = " ".join(str(fn.get("description", "")).split())
+    fn["parameters"] = _strip_titles(fn.get("parameters", {}))
+    return {"type": "function", "function": fn}
+
+
 class ControlPlane:
     def __init__(self, *, runtime: FunctionsRuntime, env: Any, user_task: str, config: ImmuneConfig,
                  llm: LLMClient, run_id: str | None = None, events: EventLog | None = None,
@@ -71,9 +88,7 @@ class ControlPlane:
         self.escalations: list[dict[str, Any]] = []
         self.tamper_hooks: list[Callable[[dict[str, Any]], dict[str, Any]]] = []
         self.quarantined: set[str] = set()
-        self.tool_specs = {name: dict(_function_to_openai(f)) for name, f in runtime.functions.items()}
-        for s in self.tool_specs.values():
-            s["function"] = dict(s["function"])
+        self.tool_specs = {name: compact_spec(dict(_function_to_openai(f))) for name, f in runtime.functions.items()}
         th = config.thresholds
         self.bus = EvidenceBus(th, signaling=config.signaling, events=self.events)
         self.bus.subscribers.append(self._on_level)

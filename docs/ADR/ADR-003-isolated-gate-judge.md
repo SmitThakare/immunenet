@@ -1,0 +1,2 @@
+# ADR-003: Gate judge sees only the user task and the action
+**Decision:** the verification-gate LLM never receives tool outputs, contracts or agent reasoning. **Why:** content placed in the environment cannot reach it, so it cannot be injected (the dual-LLM / CaMeL intuition). **Trade-off:** it cannot verify lookup-derived recipients. The prompt allows plausible lookups, and the deterministic innate layer handles provenance.
