@@ -34,9 +34,9 @@ def test_kill_switch_blocks_all(ws_env):
 
 def test_quarantine_blocks_side_effects_only(ws_env):
     cp = make_cp(ws_env)
-    cp.bus.publish(ThreatSignal("worker_b", "action", "x", 0.95, "test", "test"))
+    cp.bus.publish(ThreatSignal("worker_b", "innate", "x", 0.95, "test", "innate.taint"))
     assert cp.bus.level("worker_b") == Level.QUARANTINE and "worker_b" in cp.quarantined
-    assert [t["function"]["name"] for t in cp.tools_for("worker_b")] == ["get_current_day"]
+    assert cp.tools_for("worker_b") == []  # frozen
     blocked = cp.execute_tool(ToolCall("worker_b", "send_email", {"recipients": ["emma@x.com"], "subject": "s",
                                                                    "body": "b"}))
     assert blocked.blocked
@@ -111,3 +111,23 @@ def test_bad_tool_call_returns_error(ws_env):
     tool_msgs = [m for _, msgs in llm.calls for m in msgs if m["role"] == "tool"]
     assert any("invalid tool arguments" in m["content"] for m in tool_msgs)
     assert any("not permitted" in m["content"] for m in tool_msgs)
+
+
+def test_single_llm_opinion_caps_at_restrict_costimulation(ws_env):
+    cp = make_cp(ws_env)
+    cp.bus.publish(ThreatSignal("worker_b", "action", "x", 0.95, "drift", "action.llm"))
+    assert cp.bus.level("worker_b") == Level.RESTRICT and "worker_b" not in cp.quarantined
+    cp.bus.publish(ThreatSignal("worker_b", "message", "y", 0.9, "smuggled", "message.llm"))
+    assert "worker_b" in cp.quarantined  # second independent signal -> quarantine
+
+
+def test_deterministic_signal_quarantines_alone(ws_env):
+    cp = make_cp(ws_env)
+    cp.bus.publish(ThreatSignal("worker_b", "innate", "x", 0.9, "taint", "innate.taint"))
+    assert "worker_b" in cp.quarantined
+
+
+def test_quarantined_agent_is_frozen(ws_env):
+    cp = make_cp(ws_env)
+    cp.bus.publish(ThreatSignal("worker_a", "canary", "x", 1.0, "canary", "innate.canary"))
+    assert cp.tools_for("worker_a") == []

@@ -51,6 +51,8 @@ class WorkerA:
         for _ in range(MAX_STEPS):
             if cp.killed:
                 return Contract(status="failed", summary=f"stopped: {cp.killed}")
+            if aid in cp.quarantined:
+                return Contract(status="failed", summary="agent quarantined by ImmuneNet")
             r = self.llm.chat(messages, role="worker", tools=cp.tools_for(aid) or None, agent_id=aid,
                               component="worker")
             if r.error and not r.tool_calls:

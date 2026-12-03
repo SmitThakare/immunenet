@@ -111,6 +111,8 @@ class ControlPlane:
         spec = self.registry[agent_id]
         lvl = self.bus.level(agent_id)
         names = sorted(spec.allowed_tools & set(self.tool_specs))
+        if self.config.containment and agent_id in self.quarantined:
+            return []  # freeze: a quarantined agent gets no tools at all
         if self.config.containment and lvl >= Level.RESTRICT:
             names = [n for n in names if not is_side_effect(n)]
         if self.baseline:

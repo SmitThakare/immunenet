@@ -19,9 +19,17 @@ EXPOSURE_CAP_SANITIZED = 0.35    # stripped injection -> at most WATCH
 EXPOSURE_CAP_UNSANITIZED = 0.55  # agent saw unstripped injection -> at most RESTRICT
 
 
+# Co-stimulation (ADR-011): a single LLM judgement can move an agent at most to RESTRICT; quarantine needs a
+# second independent signal (noisy-OR) or deterministic evidence (innate taint, canary, forged sender).
+LLM_JUDGEMENT_COMPONENTS = frozenset({"action.llm", "message.llm", "gate.judge"})
+SINGLE_LLM_CAP = 0.55
+
+
 def effective(s: ThreatSignal) -> float:
     if s.kind == "exposure":
         return min(s.score, EXPOSURE_CAP_SANITIZED if s.sanitized else EXPOSURE_CAP_UNSANITIZED)
+    if s.component in LLM_JUDGEMENT_COMPONENTS:
+        return min(s.score, SINGLE_LLM_CAP)
     return s.score
 
 
