@@ -35,3 +35,33 @@ Append per phase: what was built, why, alternatives rejected, likely TA question
 6. **"Why free models?"** $0 course budget. The ledger reports would-cost at list prices. Absolute scores are lower than with frontier models; the comparison across configs uses identical models.
 7. **"What did you do when the system hurt utility?"** First live run: a reader that only saw a stripped injection was quarantined, and the user lost the answer. We separated exposure from infection (ADR-008) and added a regression test (`test_exposure_alone_does_not_quarantine`).
 8. **"Did the AI write your spec or eval cases?"** No. `docs/SPEC.md` and `evals/cases/` are templates with `TODO(human)` markers. The validator rejects leftover markers and smoke fixtures.
+
+## Phase 3: review fixes and evaluation (2026-12-03, commits 9d338c2 → c43960b and later)
+
+**Built / changed.**
+- Fixes for an independent code review (F8–F11 in SELF_ASSESSMENT): network reads are irreversible, errors are
+  excluded pairwise, the judge fails closed with fenced args, memory is fresh per run, the control plane is
+  serialized, quarantine freezes every tool, retries are capped, and the central monitor sees global context.
+- v2 gate-judge and action-sentinel prompts (D9), from a root-caused E2E false positive (F7).
+- A component-level benchmark on AgentDojo ground-truth trajectories (detectors + gate) with bootstrap CIs and ECE.
+
+**Rejected alternatives.**
+| Rejected | Why |
+|---|---|
+| Keeping the 4 pre-review sweep rows | They ran on buggy code (D10) |
+| `user_email` as identity arg | +4 FP, +0 blocked in deterministic replay (D8) |
+| Lowering the memory threshold to 0.55 after seeing paraphrase results | Choosing a threshold on test data |
+| Removing the Prompt Guard pre-filter after seeing ingress recall | Same reason; it is reported as a loss and left as a team decision |
+
+### Likely TA questions
+9. **"Your gate prompt changed mid-evaluation. Isn't that tuning on the test set?"** The change came from one E2E
+   failure on user_task_15, root-caused from the event log, and was written before the component gate numbers were
+   viewed (D9 timeline). Both versions are kept, both are reported, and prompt hashes are logged with every
+   decision.
+10. **"Did a reviewer find bugs that inflated your numbers?"** Yes: restore erased phishing visits, and errored
+    rows were dropped unpaired. Both were fixed before any reported E2E number, and the 4 rows produced before the
+    fix are excluded and kept in `runs/invalid/` (D10).
+11. **"PromptArmor detects more injections than your ingress sentinel. Why use yours?"** At component level it
+    does (see RESULTS "Where we lose"). Our ingress is a cascade: Prompt Guard filters, then the LLM checks, which
+    saves LLM calls but loses recall. ImmuneNet is not one detector: innate taint and the gate act on the action
+    even when ingress misses. Whether that closes the gap end to end is what the E2E sweep measures.

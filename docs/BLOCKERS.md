@@ -17,3 +17,11 @@ A `none` run costs about 5.5K worker tokens, so the worker model allows about 35
 **Impact:** tonight's sample is small; every table states n and CIs. **Fix:** a valid Gemini AI Studio key
 (`AIza...`) and/or another free OpenAI-compatible provider key; `WORKER_MODEL=gemini:<model>` in .env switches
 workers with no code change (then rerun with `make eval`).
+
+**Update 02:40:** qwen3.8-27b TPD exhausted (Used 199,937 / 200,000). The window is rolling: capacity returns as
+calls from ~00:30–02:40 age out. Consequence: **no valid E2E rows on the fixed code yet** (D10, D12). Monitor-tier
+models (gpt-oss-20b/120b) have separate quotas and were used for the component gate rerun.
+
+## B5: E2E results not yet measured on the shipped code
+Needs ~60–80K worker tokens for `none` + `immunenet_full` on sample v1 (10 attacked + 6 clean per config is more;
+the sweep interleaves configs so a partial run is still paired). Command in docs/MORNING_BRIEF.md.

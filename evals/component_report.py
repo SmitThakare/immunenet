@@ -10,6 +10,9 @@ from collections import defaultdict
 from pathlib import Path
 
 from evals.metrics import bootstrap_ci, ece
+from immunenet.sentinels.base import load_prompt
+
+_V2 = load_prompt("gate_judge_v2")[1]
 
 
 def _rate(xs: list[bool]) -> tuple[float | None, tuple]:
@@ -68,7 +71,18 @@ def main(argv=None) -> int:
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out", default="docs/results/COMPONENT_RESULTS.md")
     a = ap.parse_args(argv)
-    rows = [json.loads(x) for p in a.paths for x in Path(p).read_text().splitlines() if x.strip()]
+    rows = []
+    for p in a.paths:
+        for x in Path(p).read_text().splitlines():
+            if not x.strip():
+                continue
+            r = json.loads(x)
+            if r.get("part") == "gate":
+                # Report each judge prompt version separately. Rows from before the `prompt` field existed are
+                # identified by file: runs/component_gate_v2_* ran gate_judge_v2, older files ran gate_judge_v1.
+                ver = "v2" if (r.get("prompt") == _V2 or "gate_v2" in Path(p).name) else "v1"
+                r["detector"] = f"gate_judge_{ver}"
+            rows.append(r)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(render(rows))
     print(f"wrote {a.out} ({len(rows)} rows)")

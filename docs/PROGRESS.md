@@ -12,12 +12,15 @@ Re-entry: read docs/PLAN.md, then this file, then docs/course/overnight_prompt.m
   (docs/results/memory_eval.json: same-template held-out 9/10, paraphrase 0/10 @0.8, 0/126 benign false matches).
 - Tests: `make test` green (offline).
 
-## In flight
-- scripts/demo_attack.py --live (writes demo/replay + docs/ATTACK_WALKTHROUGH.md)
-- evals/component_eval.py on slack + workspace -> runs/component_*.jsonl -> evals/component_report.py
+- Phase 3 (02:20–03:30): independent code review → fixes in c43960b (F8–F11); root-caused the E2E utility loss (F7)
+  → v2 gate/action prompts (D9); component eval done (docs/results/COMPONENT_RESULTS.md, v1 + v2 gate);
+  RESULTS.md, SELF_ASSESSMENT §3, MERGE_DEFENSE Phase 3, MORNING_BRIEF; demo now writes after every step.
+
+## Blocked
+- E2E sweep + live demo on the fixed code: Groq worker TPD exhausted (B4/B5, D12). Commands in MORNING_BRIEF.
 
 ## Constraint
 - B4: Groq 200K tokens/day per model. About 35 worker runs/day. E2E sweeps must be small; component evals carry n.
 
-## Next
-- E2E sweep (sampled pairs) in priority order within quota; RESULTS, SELF_ASSESSMENT, MERGE_DEFENSE, RED_TEAM_BRIEF, RUNBOOK, MORNING_BRIEF.
+## Next (needs worker quota)
+- MORNING_BRIEF to-do 1–3: quota → sweep (4 configs, both suites) → `make report dashboard` → RESULTS §1 → demo.

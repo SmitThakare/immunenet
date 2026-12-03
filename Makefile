@@ -36,7 +36,7 @@ innate-replay:   ## deterministic: AgentDojo ground truth through the innate pol
 demo-attack:     ## live: security-code exfil walkthrough on none / central_monitor / immunenet_full
 	$(PY) -m scripts.demo_attack --live
 
-demo-replay:     ## offline: replays the canned logs in runs/demo_replay/
+demo-replay:     ## offline: replays the canned logs in demo/replay/
 	$(PY) -m scripts.demo_attack --replay
 
 dashboard:

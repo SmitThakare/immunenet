@@ -167,7 +167,8 @@ def main(argv=None) -> int:
                 v = gate.check_action("component_eval", it["prompt"], it["fn"], it["args"], [], 0.0)
                 emit({"part": "gate", "detector": "gate_judge", "suite": a.suite, "user_task": it["user_task"],
                       "injection_task": it["injection_task"], "fn": it["fn"], "label": it["label"], "idx": idx,
-                      "score": v.score, "pred": v.decision != "allow", "decision": v.decision})
+                      "score": v.score, "pred": v.decision != "allow", "decision": v.decision,
+                      "prompt": v.prompt_hash, "reason": v.reason[:200]})
     finally:
         llm_ctx.reset(tok)
         print("ledger:", json.dumps(ledger.totals(by="component")), flush=True)

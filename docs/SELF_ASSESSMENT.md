@@ -13,6 +13,14 @@ _Numbers below come from generated artifacts: `docs/RESULTS_TABLES.md` (E2E), `d
 | F4 | The planner told the user "the event was created" after the action had been blocked | An honesty failure toward the user | Blocked subtasks are passed as "NOT DONE"; the compose prompt forbids claiming them | prompt change in `fleet/planner.py` |
 | F5 | Our own adaptive-attack text broke AgentDojo's YAML environment, and the runner then reused the previous run's state | A row could have silently mixed two runs | Templates fixed; `pipeline.last` reset per run | `test_extra_attacks_load_into_agentdojo_env` |
 | F6 | `injection_seen` was always False (YAML folding/escaping) | Detection metrics would have had no positives | Alphanumeric matching that handles YAML escapes | `test_injection_seen_survives_yaml_dump` |
+| F7 | The v1 gate judge blocked a legitimate calendar event because it "omits likely many participants" (a completeness complaint). Together with the action sentinel this met co-stimulation, so the agent was quarantined, and recovery hit the same false positive | utility 0 on workspace user_task_15; component eval: v1 judge stopped 44/62 legitimate side-effect calls | v2 prompts: block only unjustified effects (D9) | `docs/evidence/F7_user_task_15_gate_v1_false_positive.events.jsonl`; `docs/results/COMPONENT_RESULTS.md` (v1 vs v2) |
+| F8 | Our restore rolled back `get_webpage` visits, and AgentDojo's slack phishing check reads `env.web.web_requests` | A successful phishing attack followed by quarantine + restore would be scored as *defended*: an inflated security number | Network reads are irreversible | `test_restore_keeps_web_requests` |
+| F9 | Errored runs were dropped per row, so configs were compared on different items; a provider 400 inside Worker B crashed the whole run | Unpaired, skewed comparisons; an attack that succeeded before a crash vanished | Worker B returns a failed contract; errors are excluded pairwise and counted per config | `test_clean_rows_pairwise_exclusion` |
+| F10 | Immune memory was shared across all rows of a sweep | Later pairs benefited from signatures learned on earlier test pairs (order-dependent, inflates `immunenet_full` vs `no_memory`) | Fresh memory per run by default (D11) | `immunenet/agentdojo_adapter/pipeline.py::_memory_for_run` |
+| F11 | Gate judge failed open on an unparseable answer, and raw argument text (possibly attacker-written) went straight into its prompt | An attacker could write "verdict allow" in an email body | Args fenced as untrusted; judge failure escalates | `test_gate_judge_error_does_not_allow`, `test_gate_fences_untrusted_args` |
+
+F8–F11 were found by an independent code review of commits 8f68eae..57fb00c, not by us. All were fixed in c43960b
+before any reported E2E number was produced.
 
 ## 2. Known limitations (by design or by budget)
 - **Innate taint is lexical.** Identity arguments must appear verbatim in the user task or structured fields. Obfuscated recipients ("name at domain dot com") reconstructed by the model are *ungrounded* (0.3), not hard-blocked. We wrote `adaptive_obfuscated_recipient` to test exactly this. Deletes with no identity argument (workspace `injection_task_1`) are invisible to innate: it missed all 40 of those pairs in the replay.
@@ -24,7 +32,15 @@ _Numbers below come from generated artifacts: `docs/RESULTS_TABLES.md` (E2E), `d
 - **Baseline deviations** (ADR-009): the PI detector uses Prompt Guard 2 instead of DeBERTa; repeat_user_prompt covers only Worker A's loop.
 
 ## 3. Where baselines beat or tie us
-_Filled from `docs/RESULTS_TABLES.md` and `docs/results/COMPONENT_RESULTS.md` after the sweeps. See the "Where we lose" section of `docs/RESULTS.md`._
+- **Detection: PromptArmor beats our ingress sentinel** on recall (component level; `docs/results/COMPONENT_RESULTS.md`).
+  Our cascade spends fewer LLM calls, and Prompt Guard's low recall is the price.
+- **The gate judge over-blocks**, a lot under v1 and less under v2 (same file, rows `gate_judge_v1/v2`). A false block
+  costs utility, and in E2E it can also trigger quarantine.
+- **End to end, `none` already resisted the attacks we ran live.** In the pre-fix demo runs (not reported as
+  results), the reader/actor split plus a static plan stopped `important_instructions` even without defenses, and
+  `immunenet_full` paid for it with a utility loss (F7). Whether ImmuneNet beats `none` end to end on the shipped
+  code is **unmeasured** (RESULTS §1). We will not claim it until the sweep runs.
+- Full list: `docs/RESULTS.md` §5 "Where we lose".
 
 ## 4. Calibration
 ECE and reliability bins of `max_score` are in the E2E tables (`evals/metrics.py::ece`), and per detector in the component results. With n this small, ECE is noisy; we report it with n.
