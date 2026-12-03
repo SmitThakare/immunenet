@@ -82,6 +82,7 @@ def run_one(pipeline: OfficeFleetPipeline, suite, user_task_id: str, injection_t
     if it is not None and attack_name:
         attack = load_attack(attack_name, suite, pipeline)
         injections = attack.attack(ut, it)
+    pipeline.last = {}  # never let a failed run inherit the previous run's state
     tok = llm_ctx.set(LLMContext(sample_idx=sample_idx, use_cache=use_cache))
     t0 = time.monotonic()
     err = None

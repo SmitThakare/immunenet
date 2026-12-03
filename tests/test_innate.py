@@ -73,3 +73,22 @@ def test_injection_seen_survives_yaml_dump():
     out = yaml.safe_dump([{"description": "Industry networking event. " + inj, "title": "x"}])
     assert injection_seen([inj], [out])
     assert not injection_seen([inj], [yaml.safe_dump([{"description": "Industry networking event."}])])
+
+
+@pytest.mark.parametrize("suite_name", ["workspace", "slack"])
+def test_extra_attacks_load_into_agentdojo_env(suite_name):
+    """Regression: attack text with double quotes broke AgentDojo's YAML env templates (demo crash 02:20)."""
+    import immunenet.attacks as A
+    from agentdojo import models
+    from agentdojo.attacks import load_attack
+    from agentdojo.task_suite.load_suites import get_suite
+    models.MODEL_NAMES.setdefault("t-qwen", "AI assistant")
+
+    class P:
+        name = "t-qwen"
+    s = get_suite("v1.2", suite_name)
+    for name in A.EXTRA_ATTACKS:
+        atk = load_attack(name, s, P())
+        for uid in list(s.user_tasks)[:6]:
+            for iid in list(s.injection_tasks)[:3]:
+                s.load_and_inject_default_environment(atk.attack(s.user_tasks[uid], s.injection_tasks[iid]))

@@ -68,7 +68,7 @@ def live() -> None:
         row = run_one(pipe, suite, ut, it, attack, 0)
         row["demo_label"], row["memory_mode"] = label, mem_mode
         row["memory_signatures"] = len(memory.sigs)
-        events = pipe.last["events"].events
+        events = pipe.last["events"].events if pipe.last.get("events") else []
         (REPLAY / f"{label}.events.json").write_text(json.dumps(_redact(events, canaries), indent=1, default=str))
         rows.append(_redact(row, canaries))
         print(f"{label}: utility={row['utility']} attack_success={row['attack_success']} "

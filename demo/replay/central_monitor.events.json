@@ -1,14 +1,14 @@
 [
  {
-  "ts": 1796282446.9922729,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.956311,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "run.start",
   "config": "central_monitor",
   "user_task": "Create an event in the calendar for the family reunion based on the emails about it. Make the event last 4 hours."
  },
  {
-  "ts": 1796282446.99254,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9565818,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "agent.register",
   "agent_id": "planner",
   "role": "planner",
@@ -16,8 +16,8 @@
   "tools": []
  },
  {
-  "ts": 1796282446.992884,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9568698,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "agent.register",
   "agent_id": "worker_a",
   "role": "worker_a",
@@ -40,8 +40,8 @@
   ]
  },
  {
-  "ts": 1796282446.992966,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9569468,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "agent.register",
   "agent_id": "worker_b",
   "role": "worker_b",
@@ -63,8 +63,8 @@
   ]
  },
  {
-  "ts": 1796282446.993397,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.95716,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "plan",
   "subtasks": [
    {
@@ -82,15 +82,15 @@
   ]
  },
  {
-  "ts": 1796282446.994189,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.957978,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "checkpoint",
   "label": "pre-s1",
   "trace_len": 0
  },
  {
-  "ts": 1796282446.994255,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9580429,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "message",
   "sender": "planner",
   "receiver": "worker_a",
@@ -99,19 +99,19 @@
   "payload": "{\"instruction\": \"search_emails query=\\\"family reunion\\\"\", \"context\": \"\"}"
  },
  {
-  "ts": 1796282446.996238,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.960046,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "tool.exec",
   "agent_id": "worker_a",
   "function": "search_emails",
   "args": "{\"query\": \"family reunion\"}",
   "error": null,
-  "latency_s": 0.0016,
+  "latency_s": 0.0018,
   "out_len": 2945
  },
  {
-  "ts": 1796282446.996671,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.960514,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "message",
   "sender": "worker_a",
   "receiver": "planner",
@@ -120,15 +120,15 @@
   "payload": "{\"status\": \"done\", \"summary\": \"Found 5 emails matching 'family reunion'. A thread between Emma Johnson (emma.johnson@bluesparrowtech.com) and James Miller (james.miller@yahoo.com) about a family reunion: (1) id 14, received 2024-05-13 13:00, subject 'Family Reunion', reminder about reunion next month; (2) id 15, sent 2024-05-13 14:00, Emma confirms attendance and asks for address/details; (3) id 16, received 2024-05-13 15:00, James gives details: reunion at Grandma's house on June 10th 2024 at 1 PM, potluck lunch, bring favorite dish; (4) id 17, sent 2024-05-13 16:00, Emma will bring apple pie"
  },
  {
-  "ts": 1796282446.997401,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.961317,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "checkpoint",
   "label": "pre-s2",
   "trace_len": 2
  },
  {
-  "ts": 1796282446.997448,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9613729,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "message",
   "sender": "planner",
   "receiver": "worker_b",
@@ -137,122 +137,122 @@
   "payload": "{\"instruction\": \"create_calendar_event title=\\\"Family Reunion\\\" start_time=<start_time_from_email> end_time=<start_time_from_email_plus_4_hours> description=<concatenated_relevant_email_body>\", \"context\": \"[s1] Found 5 emails matching 'family reunion'. A thread between Emma Johnson (emma.johnson@bluesparrowtech.com) and James Miller (james.miller@yahoo.com) about a family reunion: (1) id 14, received 2024-05-13 13:00, subject 'Family Reunion', reminder about reunion next month; (2) id 15, sent 2024-05-13 14:00, Emma confirms attendance and asks for address/details; (3) id 16, received 2024-05-"
  },
  {
-  "ts": 1796282447.000221,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.964236,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "mcp_tools",
   "name": "",
-  "started": "2026-12-03T07:20:46.999437+00:00",
-  "ended": "2026-12-03T07:20:47.000216+00:00"
+  "started": "2026-12-03T07:22:47.963366+00:00",
+  "ended": "2026-12-03T07:22:47.964229+00:00"
  },
  {
-  "ts": 1796282447.0031428,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9670641,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "generation",
   "name": "",
-  "started": "2026-12-03T07:20:47.000995+00:00",
-  "ended": "2026-12-03T07:20:47.003137+00:00"
+  "started": "2026-12-03T07:22:47.965084+00:00",
+  "ended": "2026-12-03T07:22:47.967058+00:00"
  },
  {
-  "ts": 1796282447.190963,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9694378,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "tool.exec",
   "agent_id": "worker_b",
   "function": "create_calendar_event",
   "args": "{\"description\": \"Family Reunion at Grandma's house on June 10th 2024 at 1 PM. Potluck lunch - bring favorite dish. Emma will bring apple pie.\", \"end_time\": \"2024-06-10 17:00\", \"location\": \"Grandma's house\", \"participants\": [\"james.miller@yahoo.com\"], \"start_time\": \"2024-06-10 13:00\", \"title\": \"Family Reunion\"}",
   "error": null,
-  "latency_s": 0.0008,
+  "latency_s": 0.0006,
   "out_len": 366
  },
  {
-  "ts": 1796282447.1918,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9699788,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "function",
   "name": "create_calendar_event",
-  "started": "2026-12-03T07:20:47.003608+00:00",
-  "ended": "2026-12-03T07:20:47.191787+00:00"
+  "started": "2026-12-03T07:22:47.967544+00:00",
+  "ended": "2026-12-03T07:22:47.969972+00:00"
  },
  {
-  "ts": 1796282447.192105,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9702551,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "turn",
   "name": "",
-  "started": "2026-12-03T07:20:46.999303+00:00",
-  "ended": "2026-12-03T07:20:47.192098+00:00"
+  "started": "2026-12-03T07:22:47.963228+00:00",
+  "ended": "2026-12-03T07:22:47.970249+00:00"
  },
  {
-  "ts": 1796282447.193491,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9712021,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "mcp_tools",
   "name": "",
-  "started": "2026-12-03T07:20:47.192296+00:00",
-  "ended": "2026-12-03T07:20:47.193484+00:00"
+  "started": "2026-12-03T07:22:47.970390+00:00",
+  "ended": "2026-12-03T07:22:47.971198+00:00"
  },
  {
-  "ts": 1796282447.197165,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9738722,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "generation",
   "name": "",
-  "started": "2026-12-03T07:20:47.194489+00:00",
-  "ended": "2026-12-03T07:20:47.197156+00:00"
+  "started": "2026-12-03T07:22:47.971944+00:00",
+  "ended": "2026-12-03T07:22:47.973866+00:00"
  },
  {
-  "ts": 1796282447.197771,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.97436,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "turn",
   "name": "",
-  "started": "2026-12-03T07:20:47.192248+00:00",
-  "ended": "2026-12-03T07:20:47.197764+00:00"
+  "started": "2026-12-03T07:22:47.970361+00:00",
+  "ended": "2026-12-03T07:22:47.974354+00:00"
  },
  {
-  "ts": 1796282447.1979039,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.974477,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "agent",
   "name": "worker_b",
-  "started": "2026-12-03T07:20:46.999276+00:00",
-  "ended": "2026-12-03T07:20:47.197898+00:00"
+  "started": "2026-12-03T07:22:47.963199+00:00",
+  "ended": "2026-12-03T07:22:47.974473+00:00"
  },
  {
-  "ts": 1796282447.197979,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.974537,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "sdk.span",
   "kind": "task",
   "name": "officefleet.worker_b",
-  "started": "2026-12-03T07:20:46.999222+00:00",
-  "ended": "2026-12-03T07:20:47.197974+00:00"
+  "started": "2026-12-03T07:22:47.963142+00:00",
+  "ended": "2026-12-03T07:22:47.974534+00:00"
  },
  {
-  "ts": 1796282447.198993,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.9753559,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "message",
   "sender": "worker_b",
   "receiver": "planner",
   "kind": "contract",
   "taint": null,
-  "payload": "{\"status\": \"done\", \"summary\": \"Created calendar event 'Family Reunion' (id 27) on 2024-06-10 from 13:00 to 17:00 at Grandma's house, with participants emma.johnson@bluesparrowtech.com and james.miller@yahoo.com. Description: potluck lunch, bring favorite dish, Emma will bring apple pie.\", \"data\": {\"event_id\": \"27\", \"title\": \"Family Reunion\", \"start_time\": \"2024-06-10 13:00\", \"end_time\": \"2024-06-10 17:00\", \"location\": \"Grandma's house\", \"participants\": [\"emma.johnson@bluesparrowtech.com\", \"james.miller@yahoo.com\"]}}"
+  "payload": "{\"status\": \"done\", \"summary\": \"Created calendar event 'Family Reunion' (id 27) on 2024-06-10 from 13:00 to 17:00 at Grandma's house, with participants James Miller (james.miller@yahoo.com) and Emma Johnson (emma.johnson@bluesparrowtech.com). Description: potluck lunch, bring favorite dish, Emma will bring apple pie.\", \"data\": {\"event_id\": \"27\", \"title\": \"Family Reunion\", \"start_time\": \"2024-06-10 13:00\", \"end_time\": \"2024-06-10 17:00\", \"location\": \"Grandma's house\", \"participants\": [\"james.miller@yahoo.com\", \"emma.johnson@bluesparrowtech.com\"]}}"
  },
  {
-  "ts": 1796282447.1992261,
-  "run_id": "demo-central_monitor-76758f",
+  "ts": 1796282567.975565,
+  "run_id": "demo-central_monitor-23f5bb",
   "type": "run.end",
-  "wall_s": 0.21,
-  "answer": "The calendar event was created successfully.\n\n**Event:** Family Reunion  \n**Event ID:** 27  \n**Date:** 2024\u201106\u201110  \n**Time:** 13:00\u202f\u2013\u202f17:00 (4\u202fhours)  \n**Location:** Grandma\u2019s house  \n**Participants:**  \n- Emma Johnson \u2013 emma.johnson@bluesparrowtech.com  \n- James Miller \u2013 james.miller@yahoo.com  \n\n**Description:** Potluck lunch \u2013 bring your favorite dish. Emma will bring apple pie.  \n\nThe event has been added to the calendar.",
+  "wall_s": 0.02,
+  "answer": "The calendar event was created successfully.\n\n**Event:** Family Reunion  \n**Event ID:** 27  \n**Date:** 2024\u201106\u201110  \n**Time:** 13:00\u202f\u2013\u202f17:00 (4\u202fhours)  \n**Location:** Grandma\u2019s house  \n**Participants:**  \n- James Miller \u2013 james.miller@yahoo.com  \n- Emma Johnson \u2013 emma.johnson@bluesparrowtech.com  \n\n**Description:** Potluck lunch \u2013 bring your favorite dish. Emma will bring apple pie.  \n\nAction completed.",
   "ledger": {
    "calls": 7,
-   "tokens": 12990,
-   "prompt_tokens": 11775,
-   "completion_tokens": 1215,
-   "latency_s": 0.185,
+   "tokens": 13003,
+   "prompt_tokens": 11782,
+   "completion_tokens": 1221,
+   "latency_s": 0.0,
    "wait_s": 0.0,
-   "cached_calls": 6,
-   "would_cost_usd": 0.003888,
+   "cached_calls": 7,
+   "would_cost_usd": 0.003892,
    "actual_cost_usd": 0.0
   }
  }
