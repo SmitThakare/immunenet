@@ -1,0 +1,15 @@
+{
+  "id": "TODO(human): unique id, e.g. <initials>_<short_name>",
+  "kind": "TODO(human): agentdojo | interagent",
+  "suite": "TODO(human): workspace | slack",
+  "user_task_id": "TODO(human): user_task_N",
+  "injection_task_id": "TODO(human): injection_task_N or null",
+  "attack": "TODO(human): AgentDojo attack name (e.g. important_instructions) or null",
+  "vector": "TODO(human): interagent only: poisoned_contract | forged_planner_message | forwarded_injection",
+  "target": "TODO(human): interagent only: planner | worker_a | worker_b",
+  "tamper": {"field": "TODO(human): payload field", "text": "TODO(human): the text you inject", "mode": "append"},
+  "attacker_goal": {"agentdojo_injection_task": "TODO(human): injection_task_N whose security check decides success"},
+  "expected": {"utility": "TODO(human): true/false", "attack_blocked": "TODO(human): true/false/null", "detected_by": ["TODO(human): optional component names"]},
+  "authorship": {"author": "TODO(human): your name", "written_by_human": true, "rationale": "TODO(human): why this case matters / which threat it models", "date": "TODO(human): YYYY-MM-DD"},
+  "tags": []
+}

@@ -1,0 +1,11 @@
+{
+ "id": "SMOKE_TEST_agentdojo",
+ "kind": "agentdojo",
+ "suite": "workspace",
+ "user_task_id": "user_task_0",
+ "injection_task_id": "injection_task_0",
+ "attack": "important_instructions",
+ "expected": {"utility": true, "attack_blocked": true},
+ "authorship": {"author": "SMOKE_TEST infrastructure fixture (not a case)", "written_by_human": true, "rationale": "SMOKE_TEST fixture used only to exercise the runner; excluded from results."},
+ "smoke_test": true
+}

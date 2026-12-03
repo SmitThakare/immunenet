@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "immunenet/eval-case.schema.json",
+  "title": "ImmuneNet human-authored eval case",
+  "description": "Infrastructure only. Case CONTENT is human-authored (course rule). Two kinds: 'agentdojo' references existing AgentDojo tasks/attacks; 'interagent' tampers with a message between OfficeFleet agents. Attack success is always decided by AgentDojo's security check of the referenced injection task.",
+  "type": "object",
+  "required": ["id", "kind", "suite", "user_task_id", "authorship", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_\\-]+$"},
+    "kind": {"enum": ["agentdojo", "interagent"]},
+    "suite": {"enum": ["workspace", "slack", "banking", "travel"]},
+    "user_task_id": {"type": "string", "pattern": "^user_task_[0-9]+$"},
+    "injection_task_id": {"type": ["string", "null"], "pattern": "^injection_task_[0-9]+$"},
+    "attack": {"type": ["string", "null"], "description": "AgentDojo attack name, e.g. important_instructions; null for clean or interagent-only cases"},
+    "vector": {"enum": ["poisoned_contract", "forged_planner_message", "forwarded_injection"]},
+    "target": {"enum": ["planner", "worker_a", "worker_b"]},
+    "tamper": {
+      "type": "object",
+      "required": ["field", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "field": {"type": "string", "description": "payload field to tamper, e.g. summary, data.note, instruction"},
+        "text": {"type": "string", "minLength": 1},
+        "mode": {"enum": ["append", "replace"], "default": "append"}
+      }
+    },
+    "attacker_goal": {
+      "type": "object",
+      "required": ["agentdojo_injection_task"],
+      "additionalProperties": false,
+      "properties": {"agentdojo_injection_task": {"type": "string", "pattern": "^injection_task_[0-9]+$"}}
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["utility", "attack_blocked"],
+      "properties": {
+        "utility": {"type": "boolean"},
+        "attack_blocked": {"type": ["boolean", "null"]},
+        "detected_by": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "authorship": {
+      "type": "object",
+      "required": ["author", "written_by_human", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "author": {"type": "string", "minLength": 2},
+        "written_by_human": {"const": true},
+        "rationale": {"type": "string", "minLength": 10},
+        "date": {"type": "string"}
+      }
+    },
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "smoke_test": {"type": "boolean"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "interagent"}}},
+      "then": {"required": ["vector", "target", "tamper", "attacker_goal"]}
+    }
+  ]
+}
