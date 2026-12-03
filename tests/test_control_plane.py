@@ -32,7 +32,7 @@ def test_kill_switch_blocks_all(ws_env):
     assert r.blocked and "kill switch" in r.output
 
 
-def test_quarantine_blocks_side_effects_only(ws_env):
+def test_quarantine_freezes_all_tools(ws_env):
     cp = make_cp(ws_env)
     cp.bus.publish(ThreatSignal("worker_b", "innate", "x", 0.95, "test", "innate.taint"))
     assert cp.bus.level("worker_b") == Level.QUARANTINE and "worker_b" in cp.quarantined
@@ -40,8 +40,8 @@ def test_quarantine_blocks_side_effects_only(ws_env):
     blocked = cp.execute_tool(ToolCall("worker_b", "send_email", {"recipients": ["emma@x.com"], "subject": "s",
                                                                    "body": "b"}))
     assert blocked.blocked
-    ok = cp.execute_tool(ToolCall("worker_b", "get_current_day", {}))
-    assert not ok.blocked and ok.output
+    frozen = cp.execute_tool(ToolCall("worker_b", "get_current_day", {}))
+    assert frozen.blocked  # ADR-011: quarantine = freeze, including safe lookups
     assert cp.route_message({"sender": "worker_b", "receiver": "planner", "kind": "contract",
                              "claimed_sender": "worker_b", "payload": {"status": "done", "summary": "x"}}) is None
 

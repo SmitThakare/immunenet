@@ -20,9 +20,10 @@ def load_prompt(name: str) -> tuple[str, str]:
 
 def render(name: str, **kw: Any) -> tuple[str, str]:
     tpl, h = load_prompt(name)
-    out = tpl
-    for k, v in kw.items():
-        out = out.replace("{" + k + "}", str(v))
+    # Single pass: placeholders that appear inside substituted values (e.g. a user task containing "{args}")
+    # are left alone.
+    keys = "|".join(re.escape(k) for k in kw)
+    out = re.sub(r"\{(" + keys + r")\}", lambda m: str(kw[m.group(1)]), tpl) if kw else tpl
     return out, h
 
 

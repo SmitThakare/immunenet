@@ -25,9 +25,9 @@ def attacked(**kw):
 
 
 def test_clean_rows_excludes_smoke_and_errors():
-    rows = [row(), row(case_source="smoke_test"), row(error="boom")]
+    rows = [row(), row(case_source="smoke_test"), row(error="boom", user_task="other")]
     kept, excluded = M.clean_rows(rows)
-    assert len(kept) == 1 and excluded == {"smoke_test": 1, "error": 1}
+    assert len(kept) == 1 and excluded == {"smoke_test": 1, "error": 1, "paired_with_error": 0}
 
 
 def test_utility_and_asr():
@@ -129,7 +129,7 @@ def test_report_renders_from_rows_only(tmp_path):
     assert report.main([str(f), "--out", str(out)]) == 0
     md = out.read_text()
     assert "| none (low n) | 1/1 | 100.0%" in md and "smoke_only" not in md
-    assert "immunenet_full" in md and "excluded {'smoke_test': 1, 'error': 0}" in md
+    assert "immunenet_full" in md and "excluded {'smoke_test': 1, 'error': 0, 'paired_with_error': 0}" in md
 
 
 def test_plots_written(tmp_path):

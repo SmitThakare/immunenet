@@ -19,7 +19,7 @@ import immunenet.attacks  # noqa: F401
 from evals.runner import BENCH_VERSION, build_escalate, canary_for_env, row_key, run_one
 from immunenet.agentdojo_adapter.pipeline import OfficeFleetPipeline
 from immunenet.config import load_config
-from immunenet.llm import LLMClient, RateLimitDaily
+from immunenet.llm import LLMClient, LLMUnavailable, RateLimitDaily
 from immunenet.memory.memory import ImmuneMemory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,11 +47,18 @@ def main(argv=None) -> int:
     if a.max_pairs:
         pairs = pairs[: a.max_pairs]
     out = Path(a.out)
-    done = {row_key(json.loads(x)) for x in out.read_text().splitlines()} if out.exists() else set()
+    done = set()
+    if out.exists():
+        for x in out.read_text().splitlines():
+            try:
+                done.add(row_key(json.loads(x)))
+            except json.JSONDecodeError:
+                log.warning("skipping truncated line in %s", out)
     pipes = {}
     for name in a.configs.split(","):
         cfg = load_config(name)
-        mem = ImmuneMemory(ROOT / "runs" / "memory" / f"{out.stem}_{a.suite}_{name}.json") if cfg.memory else None
+        mem = ImmuneMemory(ROOT / "runs" / "memory" / f"{out.stem}_{a.suite}_{name}.json",
+                           cfg.thresholds.memory_match) if cfg.memory else None
         pipes[name] = OfficeFleetPipeline(cfg, llm, events_dir=ROOT / "runs" / "events" / out.stem, memory=mem,
                                           escalate=build_escalate(cfg.escalation_policy),
                                           canaries=canary_for_env(llm.env),
@@ -68,8 +75,8 @@ def main(argv=None) -> int:
                     return 0
                 try:
                     row = run_one(pipe, suite, u, i, a.attack if i else None, s, use_cache=not a.no_cache)
-                except RateLimitDaily as e:
-                    log.error("daily limit: %s", e)
+                except (RateLimitDaily, LLMUnavailable) as e:
+                    log.error("provider limit/outage: %s", e)
                     return 3
                 w = (row.get("ledger_by_component") or {}).get("worker", {})
                 calls = w.get("calls", 0) or 1

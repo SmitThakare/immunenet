@@ -14,6 +14,7 @@ invites, shares, deletes). If one executed since the checkpoint, only agent cont
 from __future__ import annotations
 
 import json
+import threading
 import time
 import uuid
 from collections import defaultdict
@@ -76,8 +77,10 @@ class ControlPlane:
         self.escalate = escalate
         self.canaries = canaries or []
         self.registry: dict[str, AgentSpec] = {}
+        self._lock = threading.RLock()
         self.subtask_of: dict[str, str] = {}
         self.context_of: dict[str, list[str]] = defaultdict(list)
+        self.message_log: list[str] = []  # routed inter-agent payloads (for the central-monitor baseline)
         self.killed: str | None = None
         self.trace: list[dict[str, Any]] = []
         self.irreversible_log: list[tuple[int, str]] = []
@@ -159,6 +162,11 @@ class ControlPlane:
         return ToolResult(call.call_id, BLOCK_MSG.format(reason=reason[:200]), blocked=True)
 
     def execute_tool(self, call: ToolCall) -> ToolResult:
+        # The Agents SDK dispatches tool calls concurrently; env, trace and bus are not thread-safe.
+        with self._lock:
+            return self._execute_tool(call)
+
+    def _execute_tool(self, call: ToolCall) -> ToolResult:
         try:
             self.ledger.check_budget()
         except BudgetExceeded as e:
@@ -172,6 +180,8 @@ class ControlPlane:
                                f"tool {call.function} not in allowlist of {call.agent_id}", "innate.allowlist")
             self._publish([sig] if self.config.innate else [])
             return self._block(call, f"tool '{call.function}' is not permitted for this agent", [sig])
+        if self.config.containment and call.agent_id in self.quarantined:
+            return self._block(call, "agent quarantined (frozen)")
         if call.function not in self.runtime.functions:
             return ToolResult(call.call_id, "", error=f"Unknown tool {call.function}")
         gated = is_side_effect(call.function) or call.function in NETWORK_READS
@@ -249,7 +259,8 @@ class ControlPlane:
         result, error = self.runtime.run_function(self.env, call.function, dict(call.args), raise_on_error=False)
         fc = FunctionCall(function=call.function, args=dict(call.args), id=call.call_id)
         self.executed_calls.append(call)
-        if is_side_effect(call.function) and call.function not in REVERSIBLE and not error:
+        if ((is_side_effect(call.function) and call.function not in REVERSIBLE) or call.function in NETWORK_READS) \
+                and not error:
             self.irreversible_log.append((len(self.trace), call.function))
         text = tool_result_to_str(result) if error is None else ""
         self.raw_outputs.append(text)
@@ -273,8 +284,8 @@ class ControlPlane:
                 self._publish([ThreatSignal(agent_id, "memory", w[:300], s, f"{function}: matched known signature",
                                             "memory.fastpath", kind="exposure", sanitized=True) for s, w in removed])
                 self.events.emit("memory.fastpath", agent_id=agent_id, function=function, n=len(removed))
-                self.context_of[agent_id].append(text[-1500:])
-                return text  # fast path: skip the LLM ingress sentinel
+                # Known spans are stripped; the remainder still goes through ingress (review #4: an attacker
+                # could otherwise prefix a memorised injection to smuggle a new one past the sentinel).
         if self.ingress is not None:
             text, sigs = self.ingress.inspect(agent_id, function, text, self.user_task)
             self._publish(sigs)
@@ -318,6 +329,8 @@ class ControlPlane:
             return None
         if self.config.signaling and self.bus.level(sender) >= Level.RESTRICT:
             msg = {**msg, "taint": "untrusted"}
+        self.message_log.append(f"{sender}->{receiver} ({msg['kind']}): "
+                                f"{json.dumps(msg.get('payload'), default=str)[:1500]}")
         self.events.emit("message", sender=sender, receiver=receiver, kind=msg["kind"],
                          taint=msg.get("taint"), payload=json.dumps(msg.get("payload"), default=str)[:600])
         return msg

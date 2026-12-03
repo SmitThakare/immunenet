@@ -60,6 +60,14 @@ class RateLimitDaily(RuntimeError):
     """Raised when a provider reports a daily quota exhausted with a long wait."""
 
 
+class LLMUnavailable(RuntimeError):
+    """Raised after MAX_ATTEMPTS network errors / 5xx (or MAX_429 rate-limit retries) for one request."""
+
+
+MAX_ATTEMPTS = 8
+MAX_429 = 40
+
+
 @dataclass
 class LLMContext:
     ledger: CostLedger | None = None
@@ -209,6 +217,8 @@ class LLMClient:
                 resp = self.http.post(url, headers=self._headers(provider), json=body)
             except httpx.HTTPError as e:
                 attempt += 1
+                if attempt >= MAX_ATTEMPTS:
+                    raise LLMUnavailable(f"{body['model']}: network error after {attempt} attempts: {e}") from e
                 delay = min(60, 2 ** attempt)
                 log.warning("network error %s; retry in %.1fs", e, delay)
                 time.sleep(delay)
@@ -222,12 +232,18 @@ class LLMClient:
                 if ra is not None and ra > self.max_daily_wait_s:
                     raise RateLimitDaily(f"{body['model']}: wait {ra:.0f}s > {self.max_daily_wait_s}s: "
                                          f"{resp.text[:200]}")
+                if (resp.status_code >= 500 and attempt >= MAX_ATTEMPTS) or attempt >= MAX_429:
+                    raise LLMUnavailable(f"{body['model']}: HTTP {resp.status_code} after {attempt} attempts: "
+                                         f"{resp.text[:200]}")
                 bucket.drain()
                 log.warning("%s %s; sleeping %.1fs (attempt %d)", resp.status_code, body["model"], delay, attempt)
                 time.sleep(delay + 0.5)
                 wait_total += delay + 0.5
                 continue
-            data = resp.json()
+            try:
+                data = resp.json()
+            except ValueError:
+                data = {"error": {"message": resp.text[:500]}}
             if resp.status_code >= 400:
                 # e.g. Groq tool_use_failed: surface as error result, do not cache.
                 return {"_error": data, "_status": resp.status_code}, latency, wait_total, False

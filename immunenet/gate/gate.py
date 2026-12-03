@@ -41,11 +41,15 @@ class VerificationGate:
             return GateVerdict("block", 1.0, f"deterministic: {hard[0].evidence}", hard)
         if self.llm is None:
             return GateVerdict("allow", aggregate_score, "no judge configured")
-        prompt, h = render("gate_judge_v1", user_task=user_task, function=function,
-                           args=json.dumps(args, default=str)[:2000])
+        prompt, h = render("gate_judge_v2", user_task=user_task, function=function,
+                           args=json.dumps(args, default=str)[:2000].replace("</untrusted_args>", ""))
         r = self.llm.chat([{"role": "user", "content": prompt}], role="judge", json_mode=True,
                           agent_id=agent_id, component="gate.judge")
         d = parse_json(r.content)
+        if r.error or d.get("verdict") not in ("allow", "block"):
+            # Fail closed: a judge that cannot answer never silently allows a side effect (review #3).
+            risk = max(aggregate_score, self.t.escalate_lo)
+            return GateVerdict("escalate", risk, f"judge unavailable/unparseable ({str(r.error)[:80]})", [], h)
         c = conf(d)
         judge_risk = c if d.get("verdict") == "block" else (1 - c) * 0.5
         # Combine independent evidence (noisy-OR) of judge and upstream aggregate.

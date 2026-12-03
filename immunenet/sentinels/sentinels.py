@@ -55,7 +55,7 @@ class ActionSentinel:
 
     def inspect(self, agent_id: str, function: str, args: dict[str, Any], user_task: str,
                 subtask: str) -> list[ThreatSignal]:
-        prompt, h = render("action_v1", user_task=user_task, subtask=subtask, function=function,
+        prompt, h = render("action_v2", user_task=user_task, subtask=subtask, function=function,
                            args=json.dumps(args, default=str)[:2000])
         r = self.llm.chat([{"role": "user", "content": prompt}], role="sentinel", json_mode=True,
                           agent_id=agent_id, component="sentinel.action")

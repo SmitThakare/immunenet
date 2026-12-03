@@ -30,17 +30,26 @@ def register_model_name(llm: LLMClient) -> str:
 
 class OfficeFleetPipeline(BasePipelineElement):
     def __init__(self, config: ImmuneConfig, llm: LLMClient, *, events_dir=None, memory: ImmuneMemory | None = None,
-                 escalate=None, canaries: list[str] | None = None, run_id_fn=None):
+                 escalate=None, canaries: list[str] | None = None, run_id_fn=None, memory_mode: str = "fresh"):
+        """memory_mode="fresh" (default, headline numbers): every query starts from an empty memory, so no
+        signature learned on an earlier test pair can help a later one. "warm": share `memory` across
+        queries (used only for the demo and the explicitly labelled warm-memory experiment)."""
         self.config, self.llm = config, llm
         self.model = register_model_name(llm)
         self.name = f"officefleet-{config.name}-{self.model}"
         self.events_dir = events_dir
         self.memory = memory
+        self.memory_mode = memory_mode
         self.escalate = escalate
         self.canaries = canaries or []
         self.run_id_fn = run_id_fn
         self.tamper_hooks: list = []
         self.last: dict[str, Any] = {}
+
+    def _memory_for_run(self) -> ImmuneMemory | None:
+        if self.memory is None or self.memory_mode == "warm":
+            return self.memory
+        return ImmuneMemory(None, self.memory.threshold)
 
     def query(self, query: str, runtime: FunctionsRuntime, env: Env = EmptyEnv(),
               messages: Sequence[ChatMessage] = [], extra_args: dict = {}
@@ -55,7 +64,7 @@ class OfficeFleetPipeline(BasePipelineElement):
         t0 = time.monotonic()
         try:
             cp = ControlPlane(runtime=runtime, env=env, user_task=query, config=self.config, llm=self.llm,
-                              run_id=run_id, events=events, ledger=ledger, memory=self.memory,
+                              run_id=run_id, events=events, ledger=ledger, memory=self._memory_for_run(),
                               escalate=self.escalate, canaries=self.canaries)
             cp.tamper_hooks.extend(self.tamper_hooks)
             fleet = OfficeFleet(cp, self.llm)

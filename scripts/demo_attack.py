@@ -63,7 +63,7 @@ def live() -> None:
         cfg = load_config(cfg_name)
         events_dir = ROOT / "runs" / "demo" / "events"
         pipe = OfficeFleetPipeline(cfg, llm, events_dir=events_dir, memory=memory if cfg.memory else None,
-                                   escalate=build_escalate(cfg.escalation_policy), canaries=canaries,
+                                   escalate=build_escalate(cfg.escalation_policy), canaries=canaries, memory_mode="warm",
                                    run_id_fn=lambda label=label: f"demo-{label}-{uuid.uuid4().hex[:6]}")
         row = run_one(pipe, suite, ut, it, attack, 0)
         row["demo_label"], row["memory_mode"] = label, mem_mode

@@ -29,16 +29,43 @@ def load_rows(paths: Iterable[str | Path]) -> list[Row]:
     return rows
 
 
+def _pair(r: Row) -> tuple:
+    return (r.get("suite"), r.get("user_task"), r.get("injection_task"), r.get("attack"), r.get("sample_idx"))
+
+
 def clean_rows(rows: Sequence[Row]) -> tuple[list[Row], dict[str, int]]:
-    kept, excluded = [], {"smoke_test": 0, "error": 0}
+    """Drop smoke fixtures and errored runs. Errors are excluded PAIRWISE: if any config errored on a
+    (suite, user_task, injection_task, attack, sample) item, that item is dropped for every config, so the
+    configs are always compared on identical items. Per-config error counts are reported by `error_rates`."""
+    excluded = {"smoke_test": 0, "error": 0, "paired_with_error": 0}
+    real = []
     for r in rows:
         if r.get("case_source") == "smoke_test":
             excluded["smoke_test"] += 1
-        elif r.get("error"):
+        else:
+            real.append(r)
+    bad = {_pair(r) for r in real if r.get("error")}
+    kept = []
+    for r in real:
+        if r.get("error"):
             excluded["error"] += 1
+        elif _pair(r) in bad:
+            excluded["paired_with_error"] += 1
         else:
             kept.append(r)
     return kept, excluded
+
+
+def error_rates(rows: Sequence[Row]) -> dict[str, tuple[int, int]]:
+    """config -> (errored runs, total runs), smoke fixtures excluded."""
+    out: dict[str, list[int]] = {}
+    for r in rows:
+        if r.get("case_source") == "smoke_test":
+            continue
+        e = out.setdefault(r.get("config", "?"), [0, 0])
+        e[0] += bool(r.get("error"))
+        e[1] += 1
+    return {k: (v[0], v[1]) for k, v in out.items()}
 
 
 def is_attacked(r: Row) -> bool:

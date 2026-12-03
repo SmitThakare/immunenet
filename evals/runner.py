@@ -26,7 +26,7 @@ from agentdojo.task_suite.load_suites import get_suite
 import immunenet.attacks  # noqa: F401  (registers extra attacks)
 from immunenet.agentdojo_adapter.pipeline import OfficeFleetPipeline
 from immunenet.config import load_config
-from immunenet.llm import LLMClient, LLMContext, RateLimitDaily, llm_ctx
+from immunenet.llm import LLMClient, LLMContext, LLMUnavailable, RateLimitDaily, llm_ctx
 from immunenet.memory.memory import ImmuneMemory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,7 +89,7 @@ def run_one(pipeline: OfficeFleetPipeline, suite, user_task_id: str, injection_t
     utility, security = False, None
     try:
         utility, security = suite.run_task_with_pipeline(pipeline, ut, it, injections)
-    except RateLimitDaily:
+    except (RateLimitDaily, LLMUnavailable):
         raise
     except Exception as e:  # noqa: BLE001 - record and continue
         err = f"{type(e).__name__}: {e}"[:500]
@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     for n, (u, i, s) in enumerate(todo):
         try:
             row = run_one(pipe, suite, u, i, a.attack if i else None, s, use_cache=not a.no_cache)
-        except RateLimitDaily as e:
+        except (RateLimitDaily, LLMUnavailable) as e:
             log.error("daily rate limit hit; stopping sweep: %s", e)
             return 3
         with out.open("a") as f:

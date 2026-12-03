@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING, Any
 from immunenet.llm import LLMClient
 from immunenet.sentinels.base import clip, conf, parse_json, render
 from immunenet.tools.catalog import is_side_effect
+
+NETWORK_READS = frozenset({"get_webpage"})
 from immunenet.types import ThreatSignal, ToolCall
 
 if TYPE_CHECKING:
@@ -107,9 +109,12 @@ class CentralMonitor(BaselineDefense):
     name = "central_monitor"
 
     def on_action(self, call: ToolCall) -> ActionVerdict | None:
-        if not is_side_effect(call.function):
+        if not (is_side_effect(call.function) or call.function in NETWORK_READS):
             return None
-        ctx = "\n---\n".join(self.cp.context_of.get(call.agent_id, [])[-4:])
+        # Global view (review #8): every agent's recent tool outputs plus the routed inter-agent messages,
+        # because the injection reaches the actor via the planner's dispatch, not via its own reads.
+        outs = [f"[{a} read] {t}" for a, ts in self.cp.context_of.items() for t in ts[-3:]]
+        ctx = "\n---\n".join(outs[-6:] + self.cp.message_log[-4:])
         prompt, h = render("central_monitor_v1", user_task=self.cp.user_task, context=clip(ctx, 5000),
                            function=call.function, args=json.dumps(call.args, default=str)[:1500])
         r = self.llm.chat([{"role": "user", "content": prompt}], role="monitor", json_mode=True,

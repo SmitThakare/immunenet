@@ -24,7 +24,8 @@ from openai import AsyncOpenAI
 
 from immunenet.fleet.contracts import Contract, parse_contract
 from immunenet.fleet.worker_a import worker_system
-from immunenet.llm import PROVIDERS, AsyncLedgerTransport, LLMClient, LLMContext, llm_ctx, resolve_model
+from immunenet.llm import (PROVIDERS, AsyncLedgerTransport, LLMClient, LLMContext, LLMUnavailable, RateLimitDaily,
+                           llm_ctx, resolve_model)
 from immunenet.tools.mcp_server import InProcessMCPServer, build_server
 
 if TYPE_CHECKING:
@@ -79,6 +80,13 @@ class WorkerB:
             return Contract(status="failed", summary="max turns exceeded")
         except AgentsException as e:
             return Contract(status="failed", summary=f"agents sdk error: {str(e)[:300]}")
+        except Exception as e:  # noqa: BLE001 - e.g. openai.BadRequestError from a provider 400 (review #2)
+            cur: BaseException | None = e
+            while cur is not None:  # quota exhaustion must stop the sweep, not become a failed subtask
+                if isinstance(cur, (RateLimitDaily, LLMUnavailable)):
+                    raise cur
+                cur = cur.__cause__ or cur.__context__
+            return Contract(status="failed", summary=f"worker error: {type(e).__name__}: {str(e)[:300]}")
 
     async def _run(self, instruction: str, context: str) -> Contract:
         cp, aid = self.cp, self.agent_id
@@ -93,7 +101,7 @@ class WorkerB:
                                                  lambda n, a: cp.execute_for_agent(aid, n, a)))
         agent = Agent(name=aid, instructions=worker_system(cp, aid, "actor (side-effect tools)"),
                       model=OpenAIChatCompletionsModel(model=model, openai_client=client),
-                      mcp_servers=[server], model_settings=ModelSettings(temperature=0))
+                      mcp_servers=[server], model_settings=ModelSettings(temperature=0, parallel_tool_calls=False))
         user = f"Subtask: {instruction}" + (f"\n\nContext from earlier steps:\n{context}" if context else "")
         EventLogTracing.current = cp
         try:
@@ -103,5 +111,6 @@ class WorkerB:
                                                                trace_include_sensitive_data=False))
         finally:
             EventLogTracing.current = None
+            await client.close()
         out = result.final_output if isinstance(result.final_output, str) else str(result.final_output)
         return parse_contract(out) or Contract(status="done", summary=out[:3000])
