@@ -1,0 +1,12 @@
+{
+ "_status": "UNVERIFIED_TEMPLATE",
+ "_note": "Module identifiers are NOT verified: the public Make API docs do not list module ids. Build this scenario in the Make UI following _steps, export its blueprint (Scenario > ... > Export blueprint), replace this file, and remove _status. provision.py skips files with _status=UNVERIFIED_TEMPLATE.",
+ "name": "immunenet-escalation",
+ "_trigger_webhook": "immunenet-escalation-in",
+ "_steps": [
+  "Custom webhook trigger (immunenet-escalation-in). Payload: id, run_id, agent_id, score, trigger, summary, proposed_action, token_hash, expires_ts, links.approve, links.deny",
+  "(optional) Verify header X-ImmuneNet-Signature = sha256=HMAC-SHA256(raw body, ESCALATION_HMAC_SECRET); headers are included because the hook is created with headers=true",
+  "Send an email (Gmail) or Slack message to the on-call human with summary, score, proposed_action and the two links links.approve / links.deny"
+ ],
+ "flow": []
+}

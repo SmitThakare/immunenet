@@ -1,0 +1,12 @@
+{
+ "_status": "UNVERIFIED_TEMPLATE",
+ "_note": "Module identifiers are NOT verified: the public Make API docs do not list module ids. Build this scenario in the Make UI following _steps, export its blueprint (Scenario > ... > Export blueprint), replace this file, and remove _status. provision.py skips files with _status=UNVERIFIED_TEMPLATE.",
+ "name": "immunenet-decision",
+ "_trigger_webhook": "immunenet-decision-in",
+ "_steps": [
+  "Custom webhook trigger (immunenet-decision-in). Query params: id, decision, token",
+  "Data store: add/replace a record in immunenet_decisions with key = id and data {id, decision, token, decided_ts = now}",
+  "Webhook response: status 200, body 'Recorded'"
+ ],
+ "flow": []
+}
