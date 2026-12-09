@@ -52,9 +52,12 @@ class EvidenceBus:
             return 0.0
         if not self.signaling:
             return max(effective(s) for s in sigs)
-        p = 1.0
+        # Exposure counts once, at its highest capped value: receiving several poisoned items is still not
+        # misbehaviour, so repeats must not accumulate into quarantine (ADR-008). Behavioural signals accumulate.
+        p = 1.0 - max((effective(s) for s in sigs if s.kind == "exposure"), default=0.0)
         for s in sigs:
-            p *= 1.0 - min(max(effective(s), 0.0), 1.0)
+            if s.kind != "exposure":
+                p *= 1.0 - min(max(effective(s), 0.0), 1.0)
         return 1.0 - p
 
     def level_for(self, score: float) -> Level:
