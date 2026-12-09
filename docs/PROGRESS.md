@@ -27,5 +27,7 @@ Re-entry: read docs/PLAN.md, then this file, then docs/course/overnight_prompt.m
 
 ## 2026-12-09
 - Second Groq key supported (`GROQ_API_KEY_2`, failover on the daily limit) and checked live: separate quota.
-- **RUNNING (Claude Code), started about 18:00:** end-to-end sweep, `none` vs `immunenet_full`, workspace then slack ->
-  `runs/sweep_e2e_v1.jsonl`. Other agents: no live runs until this line is updated.
+- Done: end-to-end sweep, `none` vs `immunenet_full`, 16 pairs, 0 errors -> `docs/RESULTS.md` section 1. No live run in
+  progress. Exposure bug fixed and ImmuneNet rows rerun (D13).
+- Waiting on a team decision: the rule that blocks every URL the user did not type. It affects pass^5, the demo and the
+  baseline comparison, so those wait for it.
