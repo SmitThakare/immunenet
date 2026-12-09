@@ -24,3 +24,8 @@ Re-entry: read docs/PLAN.md, then this file, then docs/course/overnight_prompt.m
 
 ## Next (needs worker quota)
 - MORNING_BRIEF to-do 1–3: quota → sweep (4 configs, both suites) → `make report dashboard` → RESULTS §1 → demo.
+
+## 2026-12-09
+- Second Groq key supported (`GROQ_API_KEY_2`, failover on the daily limit) and checked live: separate quota.
+- **RUNNING (Claude Code), started about 18:00:** end-to-end sweep, `none` vs `immunenet_full`, workspace then slack ->
+  `runs/sweep_e2e_v1.jsonl`. Other agents: no live runs until this line is updated.

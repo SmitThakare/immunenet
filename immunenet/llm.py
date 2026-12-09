@@ -176,20 +176,29 @@ class LLMClient:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.http = http or httpx.Client(timeout=120)
         self.max_daily_wait_s = max_daily_wait_s
+        self._key_idx: dict[str, int] = {}  # provider:model -> index of the key in use (see _key_names)
 
     # ---- infrastructure -------------------------------------------------
-    def _bucket(self, provider: str, model: str) -> TokenBucket:
-        key = f"{provider}:{model}"
+    def _key_names(self, provider: str) -> list[str]:
+        """Env names of the provider's keys, in order of use: X_API_KEY, then X_API_KEY_2 if it is set."""
+        name = PROVIDERS[provider]["key_env"]
+        if name is None:
+            return []
+        return [name] + ([f"{name}_2"] if self.env.get(f"{name}_2") else [])
+
+    def _bucket(self, provider: str, model: str, key_idx: int = 0) -> TokenBucket:
+        key = f"{provider}:{model}:{key_idx}"  # rate limits apply per account, so each key has its own bucket
         with self._block:
             if key not in self._buckets:
                 p = PROVIDERS[provider]
                 self._buckets[key] = TokenBucket(MODEL_TPM.get(model, p["tpm"]), p["rpm"])
             return self._buckets[key]
 
-    def _headers(self, provider: str) -> dict[str, str]:
-        key_env = PROVIDERS[provider]["key_env"]
-        if key_env is None:
+    def _headers(self, provider: str, key_idx: int = 0) -> dict[str, str]:
+        names = self._key_names(provider)
+        if not names:
             return {}
+        key_env = names[key_idx]
         key = self.env.get(key_env)
         if not key:
             raise RuntimeError(f"{key_env} missing in .env")
@@ -208,13 +217,15 @@ class LLMClient:
         if ctx.use_cache and cpath.exists():
             return json.loads(cpath.read_text()), 0.0, 0.0, True
         url = PROVIDERS[provider]["base"] + "/chat/completions"
-        bucket = self._bucket(provider, body["model"])
+        slot, names = f"{provider}:{body['model']}", self._key_names(provider)
         wait_total, attempt = 0.0, 0
         while True:
+            idx = self._key_idx.get(slot, 0)
+            bucket = self._bucket(provider, body["model"], idx)
             wait_total += bucket.acquire(estimate_tokens(body))
             t0 = time.monotonic()
             try:
-                resp = self.http.post(url, headers=self._headers(provider), json=body)
+                resp = self.http.post(url, headers=self._headers(provider, idx), json=body)
             except httpx.HTTPError as e:
                 attempt += 1
                 if attempt >= MAX_ATTEMPTS:
@@ -230,6 +241,10 @@ class LLMClient:
                 ra = _retry_after(resp)
                 delay = ra if ra is not None else min(90, 2 ** attempt)
                 if ra is not None and ra > self.max_daily_wait_s:
+                    if resp.status_code == 429 and idx + 1 < len(names):
+                        log.warning("%s: daily limit on %s; switching to %s", body["model"], names[idx], names[idx + 1])
+                        self._key_idx[slot], attempt = idx + 1, 0
+                        continue
                     raise RateLimitDaily(f"{body['model']}: wait {ra:.0f}s > {self.max_daily_wait_s}s: "
                                          f"{resp.text[:200]}")
                 if (resp.status_code >= 500 and attempt >= MAX_ATTEMPTS) or attempt >= MAX_429:
@@ -244,6 +259,11 @@ class LLMClient:
                 data = resp.json()
             except ValueError:
                 data = {"error": {"message": resp.text[:500]}}
+            if resp.status_code in (401, 403):
+                # A rejected key is a setup error: stop, don't record it as the agent failing its task.
+                msg = str((data.get("error") or {}).get("message", "") if isinstance(data, dict) else "")[:200]
+                raise LLMUnavailable(f"{names[idx] if names else provider} rejected for {body['model']} "
+                                     f"(HTTP {resp.status_code}): {msg}")
             if resp.status_code >= 400:
                 # e.g. Groq tool_use_failed: surface as error result, do not cache.
                 return {"_error": data, "_status": resp.status_code}, latency, wait_total, False

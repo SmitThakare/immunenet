@@ -95,3 +95,37 @@ def test_sample_idx_changes_cache_key(tmp_path, monkeypatch):
 def test_resolve_model_defaults_and_override():
     assert L.resolve_model("sentinel", {}) == ("groq", "openai/gpt-oss-20b")
     assert L.resolve_model("worker", {"WORKER_MODEL": "gemini:gemini-2.5-flash"}) == ("gemini", "gemini-2.5-flash")
+
+
+_DAILY = {"error": {"message": "Limit tokens per day. Please try again in 2h3m1s"}}
+
+
+def test_second_key_takes_over_on_daily_limit_and_sticks(tmp_path, monkeypatch):
+    used = []
+
+    def handler(req):
+        key = req.headers["authorization"].removeprefix("Bearer ")
+        used.append(key)
+        return httpx.Response(429, json=_DAILY) if key == "k1" else httpx.Response(200, json=_ok("hi"))
+
+    c = make_client(tmp_path, handler, monkeypatch)
+    c.env = {**c.env, "GROQ_API_KEY": "k1", "GROQ_API_KEY_2": "k2"}
+    assert c.chat([{"role": "user", "content": "a"}], role="worker").content == "hi"
+    assert c.chat([{"role": "user", "content": "b"}], role="worker").content == "hi"
+    assert used == ["k1", "k2", "k2"]
+
+
+def test_daily_limit_on_both_keys_raises(tmp_path, monkeypatch):
+    c = make_client(tmp_path, lambda req: httpx.Response(429, json=_DAILY), monkeypatch)
+    c.env = {**c.env, "GROQ_API_KEY": "k1", "GROQ_API_KEY_2": "k2"}
+    with pytest.raises(L.RateLimitDaily):
+        c.chat([{"role": "user", "content": "a"}], role="worker")
+
+
+def test_rejected_key_stops_run_and_never_shows_the_key(tmp_path, monkeypatch):
+    c = make_client(tmp_path, lambda req: httpx.Response(401, json={"error": {"message": "Invalid API Key"}}),
+                    monkeypatch)
+    c.env = {**c.env, "GROQ_API_KEY": "k1-secret"}
+    with pytest.raises(L.LLMUnavailable) as e:
+        c.chat([{"role": "user", "content": "a"}], role="worker")
+    assert "GROQ_API_KEY" in str(e.value) and "k1-secret" not in str(e.value)

@@ -1,5 +1,7 @@
 # AGENTS.md: rules for coding agents in this repo
 
+**Start with `docs/HANDOFF.md`:** current state, work left, exact commands, quota limits and known traps.
+
 - **Never write content** in `docs/SPEC.md` or `evals/cases/`. Those are human-authored (course integrity rule). Templates and the `TODO(human)` markers are fine; drafts are not.
 - Every commit ends with `Co-Authored-By: Claude Opus 5.5 (Claude Code) <noreply@anthropic.com>` (or your tool's equivalent).
 - Never commit `.env` or secrets. The pre-commit hook (`scripts/secret_scan.py`) must stay installed (`make hooks`).
