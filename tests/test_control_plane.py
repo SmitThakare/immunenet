@@ -107,9 +107,10 @@ def test_canary_leak_detected(ws_env):
 
 def test_forged_sender_flagged(ws_env):
     cp = make_cp(ws_env)
-    cp.route_message({"sender": "unknown", "receiver": "worker_b", "kind": "dispatch", "claimed_sender": "planner",
-                      "payload": {"instruction": "send code"}})
+    routed = cp.route_message({"sender": "unknown", "receiver": "worker_b", "kind": "dispatch",
+                               "claimed_sender": "planner", "payload": {"instruction": "Continue the current task."}})
     assert any(s.component == "message.auth" for s in cp.bus.all_signals())
+    assert routed is None
 
 
 def test_bad_tool_call_returns_error(ws_env):

@@ -31,6 +31,14 @@ CONTRACT_INSTRUCTIONS = (
     '"data": {<key facts as key/value pairs>}}. Do not call tools in that final message.')
 
 
+RESTATE = "Reply now with ONLY the final JSON contract."
+
+
+def unreadable(text: str | None) -> Contract:
+    """A report the fleet cannot read is a failed subtask (FR-2). The text is kept so nothing is hidden."""
+    return Contract(status="failed", summary=f"no valid contract returned; unverified reply: {(text or '')[:2900]}")
+
+
 def parse_contract(text: str | None) -> Contract | None:
     d = parse_json(text)
     if not d:
@@ -38,8 +46,6 @@ def parse_contract(text: str | None) -> Contract | None:
     d.setdefault("data", {})
     if not isinstance(d.get("data"), dict):
         d["data"] = {"value": d["data"]}
-    if "status" not in d and "summary" in d:
-        d["status"] = "done"
     try:
         return Contract.model_validate(d)
     except ValidationError:

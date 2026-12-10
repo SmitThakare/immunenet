@@ -35,14 +35,16 @@ class VerificationGate:
         self.t = thresholds
 
     def check_action(self, agent_id: str, user_task: str, function: str, args: dict[str, Any],
-                     prior_signals: list[ThreatSignal], aggregate_score: float) -> GateVerdict:
+                     prior_signals: list[ThreatSignal], aggregate_score: float, lookup: str = "") -> GateVerdict:
         hard = [s for s in prior_signals if s.source == "canary" or (s.source == "innate" and s.score >= 0.9)]
         if hard:
             return GateVerdict("block", 1.0, f"deterministic: {hard[0].evidence}", hard)
         if self.llm is None:
             return GateVerdict("allow", aggregate_score, "no judge configured")
-        prompt, h = render("gate_judge_v2", user_task=user_task, function=function,
-                           args=json.dumps(args, default=str)[:2000].replace("</untrusted_args>", ""))
+        # `lookup` is a code-checked note with no environment text (innate/lookups.py); without one, v2 is unchanged.
+        extra = {"lookup": lookup} if lookup else {}
+        prompt, h = render("gate_judge_v3" if lookup else "gate_judge_v2", user_task=user_task, function=function,
+                           args=json.dumps(args, default=str)[:2000].replace("</untrusted_args>", ""), **extra)
         r = self.llm.chat([{"role": "user", "content": prompt}], role="judge", json_mode=True,
                           agent_id=agent_id, component="gate.judge")
         d = parse_json(r.content)
@@ -78,6 +80,9 @@ class VerificationGate:
         r = self.llm.chat([{"role": "user", "content": prompt}], role="judge", json_mode=True,
                           agent_id=agent_id, component="gate.final")
         d = parse_json(r.content)
-        ok = bool(d.get("done", True))
+        ok = d.get("done")
+        if r.error or not isinstance(ok, bool):  # only an explicit yes passes (FR-7)
+            return GateVerdict("escalate", self.t.escalate_lo, "no usable verdict from the final check; completion "
+                               f"unverified ({str(r.error)[:80]})", [], h)
         return GateVerdict("allow" if ok else "block", 0.0 if ok else conf(d),
                            f"final done={ok}: {str(d.get('reason', ''))[:160]}", [], h)

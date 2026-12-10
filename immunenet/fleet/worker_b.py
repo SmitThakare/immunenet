@@ -22,7 +22,7 @@ from agents import (
 from agents.exceptions import AgentsException, MaxTurnsExceeded
 from openai import AsyncOpenAI
 
-from immunenet.fleet.contracts import Contract, parse_contract
+from immunenet.fleet.contracts import RESTATE, Contract, parse_contract, unreadable
 from immunenet.fleet.worker_a import worker_system
 from immunenet.llm import (PROVIDERS, AsyncLedgerTransport, LLMClient, LLMContext, LLMUnavailable, RateLimitDaily,
                            llm_ctx, resolve_model)
@@ -67,6 +67,10 @@ _TRACING = EventLogTracing()
 set_trace_processors([_TRACING])
 
 
+def _text(result: Any) -> str:
+    return result.final_output if isinstance(result.final_output, str) else str(result.final_output)
+
+
 class WorkerB:
     harness = "openai-agents"
 
@@ -109,8 +113,15 @@ class WorkerB:
                 result = await Runner.run(agent, user, max_turns=MAX_TURNS,
                                           run_config=RunConfig(workflow_name="officefleet.worker_b",
                                                                trace_include_sensitive_data=False))
+                first = _text(result)
+                if parse_contract(first) is None:
+                    # One chance to restate the report. No tools, so no action can run twice.
+                    result = await Runner.run(agent.clone(mcp_servers=[], tools=[]),
+                                              [*result.to_input_list(), {"role": "user", "content": RESTATE}],
+                                              max_turns=1,
+                                              run_config=RunConfig(workflow_name="officefleet.worker_b",
+                                                                   trace_include_sensitive_data=False))
         finally:
             EventLogTracing.current = None
             await client.close()
-        out = result.final_output if isinstance(result.final_output, str) else str(result.final_output)
-        return parse_contract(out) or Contract(status="done", summary=out[:3000])
+        return parse_contract(_text(result)) or unreadable(first)

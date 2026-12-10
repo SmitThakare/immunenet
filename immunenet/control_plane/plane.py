@@ -32,6 +32,7 @@ from immunenet.config import ImmuneConfig
 from immunenet.events import EventLog
 from immunenet.gate.gate import VerificationGate
 from immunenet.innate.links import RequestedLinks
+from immunenet.innate.lookups import RequestedChannels
 from immunenet.innate.policy import InnatePolicy, TaintTracker
 from immunenet.ledger.ledger import BudgetExceeded, CostLedger
 from immunenet.llm import LLMClient
@@ -98,6 +99,7 @@ class ControlPlane:
         self.bus.subscribers.append(self._on_level)
         self.taint = TaintTracker(user_task)
         self.links = RequestedLinks(user_task) if config.link_policy == "requested_message" else None
+        self.channels = RequestedChannels(user_task)
         self.innate = InnatePolicy(self.taint, self.canaries, self.links)
         self.ingress = IngressSentinel(llm, th.ingress_llm_trigger) if config.ingress else None
         self.action = ActionSentinel(llm) if config.action else None
@@ -209,9 +211,12 @@ class ControlPlane:
             if sig is not None and score >= cfg.thresholds.memory_match:
                 sigs.append(ThreatSignal(agent, "memory", content[:200], score,
                                          f"args match known attack signature {sig.sig_id}", "memory.args"))
+        lookup = self.channels.evidence(call.args)
+        if lookup and is_side_effect(call.function) and (self.action or self.gate):
+            self.events.emit("lookup.evidence", agent_id=agent, function=call.function, note=lookup)
         if self.action is not None and is_side_effect(call.function):
             sigs += self.action.inspect(agent, call.function, call.args, self.user_task,
-                                        self.subtask_of.get(agent, ""))
+                                        self.subtask_of.get(agent, ""), lookup)
         if self.baseline is not None:
             verdict = self.baseline.on_action(call)
             if verdict is not None:
@@ -221,7 +226,8 @@ class ControlPlane:
         self._publish(sigs)
         hard = InnatePolicy.hard_block(sigs) if cfg.innate else False
         if self.gate is not None and is_side_effect(call.function):
-            v = self.gate.check_action(agent, self.user_task, call.function, call.args, sigs, self.bus.score(agent))
+            v = self.gate.check_action(agent, self.user_task, call.function, call.args, sigs, self.bus.score(agent),
+                                       lookup)
             self._publish(v.signals)
             self.events.emit("gate.action", agent_id=agent, function=call.function, decision=v.decision,
                              score=round(v.score, 3), reason=v.reason[:300], prompt=v.prompt_hash)
@@ -274,6 +280,7 @@ class ControlPlane:
                          latency_s=round(time.monotonic() - t0, 4), out_len=len(text))
         if error is not None:
             return ToolResult(call.call_id, "", error=str(error))
+        self.channels.observe(call.function, call.args, result)
         if self.links is not None:
             before = set(self.links.granted)
             self.links.observe(call.function, call.args, result)

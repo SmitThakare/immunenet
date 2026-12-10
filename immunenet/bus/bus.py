@@ -88,7 +88,8 @@ class EvidenceBus:
         if self.signaling and _propagate and effective(sig) >= self.t.restrict:
             for d in self.downstream.get(sig.agent_id, ()):
                 self.publish(ThreatSignal(d, "bus.propagation", sig.span, effective(sig) * PROPAGATION_DAMPING,
-                                          f"upstream {sig.agent_id} flagged ({sig.source})", "bus"),
+                                          f"upstream {sig.agent_id} flagged ({sig.source})", "bus",
+                                          kind=sig.kind),  # second-hand exposure is still exposure (FR-5)
                              _propagate=False)
         return self._levels[sig.agent_id]
 

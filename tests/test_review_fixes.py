@@ -10,6 +10,7 @@ from agentdojo.task_suite.load_suites import get_suite
 
 from immunenet.config import Thresholds, load_config
 from immunenet.control_plane.plane import ControlPlane
+from immunenet.fleet.contracts import parse_contract
 from immunenet.gate.gate import VerificationGate
 from immunenet.memory.memory import ImmuneMemory
 from immunenet.sentinels.base import render
@@ -42,6 +43,19 @@ def test_gate_judge_error_does_not_allow():
     v = VerificationGate(llm, Thresholds()).check_action("worker_b", "task", "send_email",
                                                           {"recipients": ["a@b.com"]}, [], 0.0)
     assert v.decision in ("escalate", "block")
+
+
+def test_worker_report_with_invalid_status_is_rejected():
+    report = json.dumps({"status": "unknown", "summary": "Found the requested meeting minutes."})
+    assert parse_contract(report) is None
+
+
+def test_gate_final_missing_verdict_does_not_allow():
+    llm = FakeLLM({"judge": lambda messages, tools: text_result("{}")})
+    gate = VerificationGate(llm, Thresholds())
+    verdict = gate.check_final("planner", "Summarize the meeting minutes.", "The meeting lasted one hour.",
+                               ["Provide a summary of the minutes."], [])
+    assert verdict.decision != "allow"
 
 
 def test_gate_fences_untrusted_args():

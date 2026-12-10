@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from immunenet.fleet.contracts import CONTRACT_INSTRUCTIONS, Contract, parse_contract
+from immunenet.fleet.contracts import CONTRACT_INSTRUCTIONS, RESTATE, Contract, parse_contract, unreadable
 from immunenet.llm import LLMClient
 
 if TYPE_CHECKING:
@@ -79,8 +79,8 @@ class WorkerA:
             if c is not None:
                 return c
             if asked_json:
-                return Contract(status="done", summary=(r.content or "")[:3000])
+                return unreadable(r.content)
             asked_json = True
             messages.append({"role": "assistant", "content": r.content or ""})
-            messages.append({"role": "user", "content": "Reply now with ONLY the final JSON contract."})
+            messages.append({"role": "user", "content": RESTATE})
         return Contract(status="failed", summary="step limit reached")
