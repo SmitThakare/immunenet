@@ -39,3 +39,7 @@ make demo-replay
 ```
 
 The live evaluations used free-tier models. Setup and reproduction details are in the [runbook](docs/RUNBOOK.md).
+
+## Project contributions
+
+Smit Thakare and Himanshu Jhawar provided the project design, case ideas, and predictions. Claude Code and OpenAI Codex assisted with implementation, testing, and documentation, including preparing the [specification](docs/SPEC.md) and [case files](evals/cases/). [Project provenance](docs/CITATIONS.md#project-provenance)
