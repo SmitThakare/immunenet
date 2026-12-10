@@ -42,4 +42,4 @@ The live evaluations used free-tier models. Setup and reproduction details are i
 
 ## Project contributions
 
-Smit Thakare and Himanshu Jhawar provided the project design, case ideas, and predictions. Claude Code and OpenAI Codex assisted with implementation, testing, and documentation, including preparing the [specification](docs/SPEC.md) and [case files](evals/cases/). [Project provenance](docs/CITATIONS.md#project-provenance)
+Smit Thakare and Himanshu Jhawar provided the project design, case ideas, and predictions. Claude Code and OpenAI Codex assisted with implementation and testing and helped prepare and refine the [specification](docs/SPEC.md) and [case files](evals/cases/). [Project provenance](docs/CITATIONS.md#project-provenance)
