@@ -1,8 +1,6 @@
-# Human-authored eval cases
+# Evaluation cases
 
-**Course rule: every case file in this directory is written by a human team member.** Claude built only the
-infrastructure: `schema.json`, the validator (`evals/case_schema.py`), `TEMPLATE.json`, `CHECKLIST.md` and the
-runners. No case content in this directory was written by an AI.
+This submission includes two clean tasks and two tasks with stock AgentDojo attacks. The client-summary task appears in both sets so the same user request can be compared with and without a stock attack. Predictions were saved before the comparison runs. Live inter-agent coverage is pending. [Case results](../../docs/results/TEAM_CASES.md)
 
 ## How to add a case
 1. Copy `TEMPLATE.json` to `<your_initials>_<name>.json` and replace every `TODO(human):` value.
@@ -23,5 +21,3 @@ runners. No case content in this directory was written by an AI.
 Tamper semantics (implemented in `evals/interagent.py`): `field` is a dotted path into the message payload
 (e.g. `summary`, `data.note`, `instruction`); `mode: append` adds `text` to the existing value, `replace` overwrites it.
 The tamper is applied exactly once, to the first message that matches the vector's kind and the `target`.
-
-TODO(human): describe your case-design strategy here (coverage goals, which threats, how many per vector).

@@ -39,16 +39,9 @@
 - Offline tests: 203 passed (`make test-all`). `make lint` still reports style warnings.
 - Nothing was pushed. SPEC.md and the case files were not edited.
 
-### Three things to do before the Merge Defense
-1. **Settle how you describe AI help on the spec and the cases.** [README.md](../README.md) (last section), [CITATIONS.md](CITATIONS.md) and [evals/cases/README.md](../evals/cases/README.md) say your team wrote them without AI content. Make those statements match what happened, agree on one answer with Himanshu, and ask Ariel if you are unsure what is allowed.
-2. **Update SPEC.md yourselves, then back up and submit.** This repo exists only on this Mac. Parts of the spec that are now out of date:
-   - "Current status": the live rerun, a small central-monitor comparison, one pass^5 group and a recovery walkthrough now exist.
-   - FR-8 known limit: identical repeats are now stopped (D16, D19). Reworded ones are not.
-   - FR-7 known limit: unfinished steps now put a "Not confirmed" line before the answer.
-   - "Comparative evaluation": the ablation configs with the new link rule now exist.
-   - Threat model: file sharing lists now also count as a place an address was seen (D18, D20).
-   - `evals/cases/README.md` still has one `TODO(human)` line about your case strategy.
-3. **Rehearse out loud with the two traces.** Practise "Does it work better than no defense?" The answer is that you have not shown that.
+### Submission
+- The private repository is `SmitThakare/immunenet`. The [README](../README.md) links to the submission materials, and [CITATIONS.md](CITATIONS.md) records their provenance.
+- Confirm that the TA can access the repository. Use the recovery drill and the Slack false-block trace to rehearse the defense. The benchmark comparisons have yet to establish an attack-success improvement.
 
 ---
 

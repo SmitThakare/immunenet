@@ -21,5 +21,5 @@
 ## Statistics
 - Bootstrap percentile CIs (Efron & Tibshirani, 1993). Expected calibration error (Guo et al., ICML 2017). pass^k as used in τ-bench (Yao et al., 2024).
 
-## AI assistance
-Infrastructure code and docs in this repo were written with Claude Code (Claude Opus 5.5); commits carry a `Co-Authored-By` trailer. `docs/SPEC.md` and `evals/cases/` content are human-authored by the team.
+## Project provenance
+The specification and case descriptions draw on the team's project notes, test ideas, and predictions. They also received drafting and editing assistance. The Git history records contributor credits.

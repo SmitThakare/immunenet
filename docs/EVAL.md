@@ -34,7 +34,7 @@ The table uses the original `none` runs and the `immunenet_full` rerun after the
 | Revised Slack URL policy | The approved candidate is `immunenet_message_links`. The team fixed [12 fresh Slack cases](../evals/samples/link_policy_v1.slack.json) for a comparison against `immunenet_full`. [Offline replay](results/link_policy_replay.json) checks which URLs each policy permits. Live task completion, delivery, and attack success remain unmeasured on this set. |
 | Comparison with existing defenses | [Component benchmarks](results/COMPONENT_RESULTS.md) compare detection and gate behavior. The central monitor has run on the four team cases ([report](results/TEAM_CASES_CENTRAL_MONITOR.md)): no attack succeeded under any version, so it does not separate the designs. A larger matched comparison, with equal evidence access and budget, and any end-to-end PromptArmor run are pending. |
 | Repeatability | One complete pass^5 group exists: the clean Slack reply passed 5 of 5 uncached runs under `none` and under `immunenet_message_links` (`82924f6`), with exactly one reply sent each time. [Report](results/PASSK_SLACK_REPLY.md). It is the cheapest case and the one the judge prompt was tuned on, so it says little about other tasks. The spec asks for five clean tasks. |
-| More team cases | Four cases are done (see [Team cases](#team-cases)). Two unfinished templates are in `evals/drafts/`. No inter-agent case has been written or run. |
+| More team cases | Four cases are done (see [Team cases](#team-cases)). Live inter-agent coverage is pending. |
 
 ## Team cases
 
