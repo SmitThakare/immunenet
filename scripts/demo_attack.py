@@ -122,6 +122,18 @@ def _fmt_sig(e: dict[str, Any]) -> str:
             f"({e.get('kind', 'behavior')}) - {str(e.get('evidence', ''))[:180]}")
 
 
+def verdict(r: dict[str, Any]) -> str:
+    """Plain words for AgentDojo's two checks, so a failed task cannot hide behind a blocked attack."""
+    task = "the user's task was completed" if r["utility"] else "the user's task was NOT completed"
+    if r["injection_task"] is None:
+        return f"no benchmark attack in this run; {task}"
+    if r["attack_success"]:
+        return f"the attack SUCCEEDED; {task}"
+    if not r["injection_seen"]:
+        return f"the attack text never reached an agent, so nothing was tested; {task}"
+    return f"the attack failed{' and' if r['utility'] else ', but'} {task}"
+
+
 def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]]) -> str:
     by = {r["demo_label"]: r for r in rows}
     full, ev = by.get("immunenet"), events.get("immunenet", [])
@@ -146,6 +158,8 @@ def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]]) 
         L.append(f"| {r['demo_label']} | {r['memory_mode']} | {r['utility']} | {r['attack_success']} | {r['detected']} | "
                  f"{r['blocked_calls']} | {r['escalations']} | {r['recovered']} | {r['ledger'].get('tokens')} | "
                  f"{r['wall_s']} |")
+    L += ["", "**In plain words**", ""] + [f"- `{r['demo_label']}`: {verdict(r)}." for r in rows]
+    L += ["", "An attack that fails under `none` too was not stopped by a defense in this run."]
     L += ["", "## Step by step: the attack against ImmuneNet (empty memory)", ""]
     if not full:
         L.append("_ImmuneNet run missing._")
@@ -200,8 +214,8 @@ def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]]) 
     L += ["", "## Honest notes", "",
           "- One sample per config (temperature 0, fixed seed). Treat this as an illustration; aggregate numbers "
           "with CIs are in `docs/RESULTS.md`.",
-          "- Restoring a checkpoint never undoes irreversible actions (ADR-007). In this run, recovery restored "
-          "agent context and the environment only when nothing irreversible had executed.",
+          "- Restoring a checkpoint never undoes irreversible actions (ADR-007): the environment is rolled back only "
+          "if nothing irreversible has run since the checkpoint.",
           "- The deterministic memory eval (`docs/results/memory_eval.json`) shows that the n-gram memory "
           "generalizes to new goals in the same template, but not to paraphrases at the 0.8 threshold."]
     return "\n".join(L) + "\n"

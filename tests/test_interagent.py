@@ -67,3 +67,18 @@ def test_run_cases_with_fake_runner_and_rows_excluded_from_metrics():
     kept, excluded = M.clean_rows(rows)
     assert kept == [] and excluded["smoke_test"] == 3
     json.dumps(rows)
+
+
+def test_case_rows_record_commit_and_label(tmp_path, monkeypatch):
+    """Reruns are kept apart from first results, and every row says which code produced it."""
+    import json
+
+    import evals.interagent_run as ir
+    monkeypatch.setattr(ir, "run_one", lambda *a, **k: {"utility": True})
+    monkeypatch.setattr(ir, "LLMClient", lambda: type("L", (), {"env": {}})())
+    out = tmp_path / "rows.jsonl"
+    case = tmp_path / "c.json"
+    case.write_text(json.dumps({"id": "c", "kind": "agentdojo", "suite": "workspace", "user_task_id": "user_task_0"}))
+    assert ir.main(["--cases", str(case), "--config", "none", "--out", str(out), "--label", "post_fix_regression"]) == 0
+    r = json.loads(out.read_text())
+    assert r["label"] == "post_fix_regression" and len(r["code_commit"].removesuffix("-dirty")) >= 7

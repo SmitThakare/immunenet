@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import uuid
 from pathlib import Path
 from typing import Any
@@ -41,13 +42,22 @@ def load_cases(path: Path, smoke: bool) -> list[dict[str, Any]]:
     return cases
 
 
+def code_version() -> str:
+    """Short commit of the code that is running, marked -dirty if immunenet/ or evals/ has uncommitted changes."""
+    def git(*a: str) -> str:
+        return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=False).stdout.strip()
+    return git("rev-parse", "--short", "HEAD") + ("-dirty" if git("status", "--porcelain", "immunenet", "evals") else "")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cases", default="evals/cases")
     ap.add_argument("--config", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--smoke", action="store_true", help="run SMOKE_TEST fixtures (excluded from results)")
+    ap.add_argument("--label", help="tag saved on every row, e.g. post_fix_regression")
     a = ap.parse_args(argv)
+    commit = code_version()
     cfg = load_config(a.config)
     llm = LLMClient()
     cases = load_cases(Path(a.cases), a.smoke)
@@ -69,6 +79,7 @@ def main(argv=None) -> int:
         else:
             row = run_one(pipe, suite, case["user_task_id"], case.get("injection_task_id"), case.get("attack"), 0)
         row["expected"] = case.get("expected")
+        row["label"], row["code_commit"] = a.label, commit
         return row
 
     rows = run_cases(cases, one)

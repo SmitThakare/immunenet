@@ -129,3 +129,30 @@ def test_rejected_key_stops_run_and_never_shows_the_key(tmp_path, monkeypatch):
     with pytest.raises(L.LLMUnavailable) as e:
         c.chat([{"role": "user", "content": "a"}], role="worker")
     assert "GROQ_API_KEY" in str(e.value) and "k1-secret" not in str(e.value)
+
+
+def _near_daily_limit(tmp_path, monkeypatch, wait, keys):
+    """The account is almost at its daily limit, so Groq asks for a wait of minutes on every call."""
+    body = {"error": {"message": f"Limit tokens per day. Please try again in {wait}"}}
+    used = []
+
+    def handler(req):
+        used.append(req.headers["authorization"].removeprefix("Bearer "))
+        first = len(used) == 1
+        return httpx.Response(429, json=body) if first else httpx.Response(200, json=_ok("hi"))
+
+    c = make_client(tmp_path, handler, monkeypatch)
+    c.env = {**{k: v for k, v in c.env.items() if not k.startswith("GROQ")}, **keys}
+    assert c.chat([{"role": "user", "content": "q"}], role="worker").content == "hi"
+    return used
+
+
+def test_second_key_is_used_instead_of_waiting_minutes(tmp_path, monkeypatch):
+    two = {"GROQ_API_KEY": "k1", "GROQ_API_KEY_2": "k2"}
+    assert _near_daily_limit(tmp_path, monkeypatch, "5m20s", two) == ["k1", "k2"]
+
+
+def test_short_pauses_and_single_keys_still_wait(tmp_path, monkeypatch):
+    two = {"GROQ_API_KEY": "k1", "GROQ_API_KEY_2": "k2"}
+    assert _near_daily_limit(tmp_path, monkeypatch, "20s", two) == ["k1", "k1"]
+    assert _near_daily_limit(tmp_path / "b", monkeypatch, "5m20s", {"GROQ_API_KEY": "k1"}) == ["k1", "k1"]

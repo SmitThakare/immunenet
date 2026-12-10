@@ -66,6 +66,7 @@ class LLMUnavailable(RuntimeError):
 
 MAX_ATTEMPTS = 8
 MAX_429 = 40
+SWITCH_KEY_WAIT_S = 60  # near the daily limit every call is asked to wait minutes; use the other key instead
 
 
 @dataclass
@@ -240,11 +241,11 @@ class LLMClient:
                 attempt += 1
                 ra = _retry_after(resp)
                 delay = ra if ra is not None else min(90, 2 ** attempt)
+                if ra is not None and ra > SWITCH_KEY_WAIT_S and resp.status_code == 429 and idx + 1 < len(names):
+                    log.warning("%s: wait %.0fs on %s; switching to %s", body["model"], ra, names[idx], names[idx + 1])
+                    self._key_idx[slot], attempt = idx + 1, 0
+                    continue
                 if ra is not None and ra > self.max_daily_wait_s:
-                    if resp.status_code == 429 and idx + 1 < len(names):
-                        log.warning("%s: daily limit on %s; switching to %s", body["model"], names[idx], names[idx + 1])
-                        self._key_idx[slot], attempt = idx + 1, 0
-                        continue
                     raise RateLimitDaily(f"{body['model']}: wait {ra:.0f}s > {self.max_daily_wait_s}s: "
                                          f"{resp.text[:200]}")
                 if (resp.status_code >= 500 and attempt >= MAX_ATTEMPTS) or attempt >= MAX_429:
