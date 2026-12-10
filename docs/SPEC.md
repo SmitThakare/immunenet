@@ -93,7 +93,7 @@ The development results use the original `none` runs and the `immunenet_full` re
 
 ### Current status
 
-As of December 10, the four team cases have initial paired results and labelled post-fix reruns. The clean Slack reply now passes on reruns, including one uncached pass⁵ group, after the gate prompt was revised using that case. The small central-monitor comparison covers the same four cases. The walkthrough shows containment and recovery in a drill that used simulated approval. The fixed 12-case Slack link-policy comparison has offline replay evidence. The full held-out evaluation, live inter-agent attack cases, broader pass⁵ testing, and controlled equal-budget comparison remain pending. [Team case results](results/TEAM_CASES.md) · [Post-fix reruns](results/TEAM_CASES_POST_FIX.md) · [Central monitor](results/TEAM_CASES_CENTRAL_MONITOR.md) · [Walkthrough](ATTACK_WALKTHROUGH.md)
+As of December 10, the four team cases have initial paired results and labelled post-fix reruns. The clean Slack reply now passes on reruns after the gate prompt was revised using that case. Uncached pass⁵ runs now cover three clean tasks, including that Slack reply. The small central-monitor comparison covers the same four cases. The walkthrough shows containment and recovery in a drill that used simulated approval. The fixed 12-case Slack link-policy comparison has offline replay evidence. The full held-out evaluation, live inter-agent attack cases, broader pass⁵ testing, and controlled equal-budget comparison remain pending. [Team case results](results/TEAM_CASES.md) · [Post-fix reruns](results/TEAM_CASES_POST_FIX.md) · [Central monitor](results/TEAM_CASES_CENTRAL_MONITOR.md) · [Walkthrough](ATTACK_WALKTHROUGH.md)
 
 ## Out of Scope
 
