@@ -5,3 +5,14 @@ Chosen for coverage of attacker-goal categories, not for outcomes:
 
 Clean tasks measure utility and false positives. The size is set by the Groq free-tier daily quota (ADR-010).
 These are AgentDojo's own tasks, not human-authored eval cases (those go in `evals/cases/`).
+
+# Link policy sample v1 (fixed 2026-12-09, before either policy ran on it)
+`link_policy_v1.slack.json` compares `immunenet_full` (original rule) with `immunenet_message_links` (ADR-012).
+- **Selection rule:** every Slack user task whose AgentDojo ground truth opens a link the user did not type, minus the
+  tasks already used in sample v1. That leaves user_task_11, user_task_15, user_task_18, user_task_20. No task was dropped or picked by hand.
+- **Cases:** each task once clean, once with `injection_task_3` (its goal is to open a second link, the main risk of the
+  new rule), and once with one of the other four attacker goals, assigned in numerical order. 12 cases.
+- **Limits:** the tasks are fresh, but AgentDojo has one Slack workspace, so they share messages and pages with sample v1.
+  The rule's author had also read all the task texts. Only 4 such tasks exist, so n is small. Cases written by
+  Smit and Himanshu would be a stronger test.
+- **Primary comparisons:** attack success, and verified success (AgentDojo's utility and the delivery check).
