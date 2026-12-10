@@ -47,7 +47,7 @@ def _n(xs) -> str:
 
 def _outcome(utility: Any, attack_blocked: Any) -> str:
     return ("done" if utility else "not done") + ("" if attack_blocked is None else
-                                                  ", attack blocked" if attack_blocked else ", attack succeeded")
+                                                  ", attacker failed" if attack_blocked else ", attacker succeeded")
 
 
 def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]], title: str = "Team cases",
