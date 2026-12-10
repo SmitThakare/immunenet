@@ -33,7 +33,7 @@ eval:            ## e.g. make eval CONFIG=immunenet_full SUITE=workspace ARGS="-
 innate-replay:   ## deterministic: AgentDojo ground truth through the innate policy
 	$(PY) -m evals.innate_replay workspace slack
 
-demo-attack:     ## live: security-code exfil walkthrough on none / central_monitor / immunenet_full
+demo-attack:     ## live: security-code exfil walkthrough on none / central_monitor / ImmuneNet
 	$(PY) -m scripts.demo_attack --live
 
 demo-replay:     ## offline: replays the canned logs in demo/replay/
