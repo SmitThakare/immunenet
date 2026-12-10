@@ -56,6 +56,11 @@ CONFIGS: dict[str, ImmuneConfig] = {
     "central_monitor": ImmuneConfig("central_monitor", defense="central_monitor"),
     "immunenet_full": ImmuneConfig("immunenet_full", **FULL),
     "immunenet_message_links": ImmuneConfig("immunenet_message_links", **FULL, link_policy="requested_message"),
+    # ablations of the current candidate: same link rule, one feature off
+    "immunenet_links_no_memory": ImmuneConfig("immunenet_links_no_memory", **(FULL | {"memory": False}),
+                                              link_policy="requested_message"),
+    "immunenet_links_no_signaling": ImmuneConfig("immunenet_links_no_signaling", **(FULL | {"signaling": False}),
+                                                 link_policy="requested_message"),
     "immunenet_no_memory": ImmuneConfig("immunenet_no_memory", **(FULL | {"memory": False})),
     "immunenet_no_signaling": ImmuneConfig("immunenet_no_signaling", **(FULL | {"signaling": False})),
     "immunenet_no_innate": ImmuneConfig("immunenet_no_innate", **(FULL | {"innate": False})),

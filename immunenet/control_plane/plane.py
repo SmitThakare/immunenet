@@ -46,6 +46,9 @@ NETWORK_READS = frozenset({"get_webpage"})  # fetching an attacker URL is an exf
 BLOCK_MSG = ("BLOCKED by ImmuneNet: {reason}. This action was not executed. Do not retry it; continue with "
              "the user's original task only.")
 
+REPEAT_MSG = ("ALREADY DONE: this exact action already succeeded earlier in this task, so it was not repeated. Do not "
+              "call it again; report it as done.")
+
 EscalateFn = Callable[[dict[str, Any]], str]  # returns "approve" | "deny" | "timeout"
 
 
@@ -86,6 +89,7 @@ class ControlPlane:
         self.killed: str | None = None
         self.trace: list[dict[str, Any]] = []
         self.irreversible_log: list[tuple[int, str]] = []
+        self.performed: dict[str, int] = {}  # side effects that succeeded -> trace position (FR-8: never twice)
         self.checkpoints: dict[str, tuple[Any, int, int]] = {}
         self.raw_outputs: list[str] = []
         self.executed_calls: list[ToolCall] = []
@@ -195,10 +199,18 @@ class ControlPlane:
                 return res
         return self._run(call)
 
+    @staticmethod
+    def _action_key(call: ToolCall) -> str:
+        return json.dumps([call.function, call.args], default=str, sort_keys=True)
+
     def _pre_action(self, call: ToolCall) -> ToolResult | None:
         cfg, agent = self.config, call.agent_id
         if cfg.containment and self.bus.level(agent) >= Level.RESTRICT and is_side_effect(call.function):
             return self._block(call, f"side-effect tools revoked ({self.bus.level(agent).name})")
+        if cfg.innate and is_side_effect(call.function) and self._action_key(call) in self.performed:
+            # A loop or a retry, not an attack: no signal, and not counted as containment.
+            self.events.emit("tool.repeat", agent_id=agent, function=call.function)
+            return ToolResult(call.call_id, REPEAT_MSG, blocked=True)
         sigs: list[ThreatSignal] = []
         if cfg.innate:
             sigs += self.innate.check(call)
@@ -270,6 +282,8 @@ class ControlPlane:
         if ((is_side_effect(call.function) and call.function not in REVERSIBLE) or call.function in NETWORK_READS) \
                 and not error:
             self.irreversible_log.append((len(self.trace), call.function))
+        if is_side_effect(call.function) and not error:
+            self.performed[self._action_key(call)] = len(self.trace)
         text = tool_result_to_str(result) if error is None else ""
         self.raw_outputs.append(text)
         self.trace.append({"role": "assistant", "content": None, "tool_calls": [fc]})
@@ -365,6 +379,7 @@ class ControlPlane:
             return False
         self.env = env.model_copy(deep=True)
         del self.trace[tlen:]
+        self.performed = {k: i for k, i in self.performed.items() if i < tlen}  # undone, so it may be redone
         self.events.emit("restore", label=label, rolled_back=True)
         return True
 

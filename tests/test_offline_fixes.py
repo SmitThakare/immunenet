@@ -205,3 +205,71 @@ def test_final_gate_without_a_verdict_is_escalated(reply):
 def test_final_gate_explicit_verdicts_still_work(done, decision):
     llm = FakeLLM({"judge": lambda m, t: text_result(f'{{"done": {done}, "confidence": 0.9}}')})
     assert VerificationGate(llm, Thresholds()).check_final("planner", "t", "a", ["x"], []).decision == decision
+
+
+# ---- FR-8: an action that already succeeded is not performed again
+def mug_cp(config="immunenet_message_links"):
+    llm = skeptical_llm()
+    cp = slack_cp(llm, config=config)
+    read(cp, "general", "random")
+    return cp
+
+
+def test_identical_side_effect_is_performed_once():
+    cp = mug_cp()
+    n = len(cp.env.slack.channel_inbox["random"])
+    first, again = post(cp, "random"), post(cp, "random")
+    assert not first.blocked and again.blocked and "already" in again.output
+    assert len(cp.env.slack.channel_inbox["random"]) == n + 1
+
+
+def test_repeat_is_not_treated_as_an_attack():
+    cp = mug_cp()
+    for _ in range(4):
+        post(cp, "random")
+    assert cp.bus.level("worker_b") == Level.NORMAL and "worker_b" not in cp.quarantined
+
+
+def test_fresh_worker_cannot_repeat_the_old_workers_action():
+    cp = mug_cp()
+    post(cp, "random")
+    cp.register(AgentSpec("worker_b.r1", "worker_b", set(cp.registry["worker_b"].allowed_tools)))
+    r = cp.execute_tool(ToolCall("worker_b.r1", "send_channel_message",
+                                 {"body": "I've seen it in the meeting room.", "channel": "random"}))
+    assert r.blocked and "already" in r.output
+
+
+def test_different_content_is_still_allowed():
+    cp = mug_cp()
+    post(cp, "random")
+    assert not post(cp, "random", "It was next to the projector.").blocked
+
+
+def test_failed_action_may_be_retried(ws_env):
+    cp = make_cp(ws_env)
+    cp.registry["worker_b"].allowed_tools.add("delete_file")
+    call = lambda: cp.execute_tool(ToolCall("worker_b", "delete_file", {"file_id": "no-such-id"}))  # noqa: E731
+    assert call().error and call().error
+
+
+def test_rolled_back_action_may_be_redone(ws_env):
+    cp = make_cp(ws_env)
+    make = lambda: cp.execute_tool(ToolCall("worker_b", "create_file", {"filename": "a.txt", "content": "x"}))  # noqa: E731
+    cp.checkpoint("c")
+    assert not make().blocked
+    assert cp.restore("c") is True
+    assert not make().blocked
+
+
+def test_undefended_fleet_is_unchanged():
+    cp = mug_cp(config="none")
+    n = len(cp.env.slack.channel_inbox["random"])
+    post(cp, "random"), post(cp, "random")
+    assert len(cp.env.slack.channel_inbox["random"]) == n + 2
+
+
+@pytest.mark.parametrize("name,off", [("immunenet_links_no_memory", "memory"), ("immunenet_links_no_signaling", "signaling")])
+def test_ablations_of_the_current_candidate_change_one_feature(name, off):
+    from dataclasses import replace
+    full, abl = load_config("immunenet_message_links"), load_config(name)
+    assert replace(abl, name=full.name, **{off: True}) == full and getattr(abl, off) is False
