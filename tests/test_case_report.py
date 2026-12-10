@@ -74,3 +74,10 @@ def test_reruns_can_be_compared_with_the_saved_undefended_rows(tmp_path):
 def test_another_defense_can_take_the_second_column():
     md = render([row("c1"), row("c1", "central_monitor", util=False)], {}, defended="central_monitor")
     assert "| `none` | `central_monitor` |" in md and "Matched cases: 1 of 1" in md
+
+
+def test_repeated_samples_are_refused(tmp_path):
+    """One row per case and config: silently keeping the last sample would hide the failures."""
+    import pytest
+    with pytest.raises(ValueError, match="evals.report"):
+        render([row("c1"), row("c1", util=False), row("c1", D)], {})

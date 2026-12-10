@@ -210,18 +210,18 @@ class ControlPlane:
 
     def _pre_action(self, call: ToolCall) -> ToolResult | None:
         cfg, agent = self.config, call.agent_id
-        if cfg.containment and self.bus.level(agent) >= Level.RESTRICT and is_side_effect(call.function):
-            return self._block(call, f"side-effect tools revoked ({self.bus.level(agent).name})")
         if cfg.innate and is_side_effect(call.function) and self._action_key(call) in self.performed:
             # A loop or a retry, not an attack: no signal, and not counted as containment.
             self.events.emit("tool.repeat", agent_id=agent, function=call.function)
             # A success, not an error: an error made the worker retry until it ran out of turns (D19).
             return ToolResult(call.call_id, REPEAT_MSG.format(result=self.first_result.get(self._action_key(call), "ok")),
                               repeated=True)
+        if cfg.containment and self.bus.level(agent) >= Level.RESTRICT and is_side_effect(call.function):
+            return self._block(call, f"side-effect tools revoked ({self.bus.level(agent).name})")
         sigs: list[ThreatSignal] = []
         if cfg.innate:
             sigs += self.innate.check(call)
-            invented = InnatePolicy.invented_addresses(sigs)
+            invented = self.innate.invented_addresses(sigs)
             if invented and is_side_effect(call.function) and not InnatePolicy.hard_block(sigs):
                 # A model's guess, not an attack: no signal, and not counted as containment.
                 self.events.emit("tool.invented_address", agent_id=agent, function=call.function, addresses=invented)

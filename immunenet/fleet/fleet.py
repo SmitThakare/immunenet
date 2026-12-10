@@ -20,8 +20,9 @@ if TYPE_CHECKING:
 
 
 # Fixed wording, added by code: the composed answer once claimed a reply that a blocked worker never posted.
-UNCONFIRMED = ("Not confirmed: {n} of {total} steps did not finish. If the text below says that step was done, do not "
-               "rely on it.\n\n")
+# The step text comes from the plan, which is written before anything is read.
+UNCONFIRMED = ("Not confirmed: {n} of {total} planned steps did not finish ({steps}). If the text below says otherwise, do "
+               "not rely on it.\n\n")
 
 
 @dataclass
@@ -73,24 +74,30 @@ class OfficeFleet:
             return self.active[st.worker], None
         aid, instruction, ctx = d
         self.cp.set_subtask(aid, instruction)
-        start = len(self.cp.trace)
         contract = self._worker(st.worker, aid).run(instruction, ctx)
         msg = self.cp.route_message({"sender": aid, "receiver": "planner", "kind": "contract",
                                      "claimed_sender": aid, "payload": contract.model_dump()})
         if msg is None:
             return aid, None
         try:
-            got = Contract.model_validate(msg["payload"])
+            return aid, Contract.model_validate(msg["payload"])
         except Exception:  # noqa: BLE001 - tampered payloads may not validate
-            got = Contract(status="failed", summary=json.dumps(msg["payload"], default=str)[:2000])
-        ran = self.cp.actions_since(start) if self.cp.gate is not None and got.status != "done" else []
-        if ran:  # function names only, from the control plane: the user must not be told that nothing happened
-            got.summary += f" [control plane record: {', '.join(ran)} did run successfully]"
-        return aid, got
+            return aid, Contract(status="failed", summary=json.dumps(msg["payload"], default=str)[:2000])
+
+    def _with_record(self, c: Contract | None, start: int) -> Contract | None:
+        """If the subtask is not done, say which actions ran since `start`, whichever worker ran them. Function names
+        only, from the control plane: the user must not be told that nothing happened when something did."""
+        ran = self.cp.actions_since(start) if self.cp.gate is not None and (c is None or c.status != "done") else []
+        if not ran:
+            return c
+        summary = c.summary if c else "report withheld by security controls"
+        return Contract(status="failed", summary=f"{summary} [control plane record: {', '.join(ran)} did run successfully]",
+                        data=c.data if c else {})
 
     def run_subtask(self, st: Subtask, context: str) -> Contract | None:
         label = f"pre-{st.id}"
         self.cp.checkpoint(label)
+        start = len(self.cp.trace)
         aid, contract = self._attempt(st, context)
         compromised = contract is None or aid in self.cp.quarantined
         if compromised and self.cp.config.recovery and not self.cp.killed:
@@ -105,8 +112,8 @@ class OfficeFleet:
                    "recovery_s": round(time.monotonic() - t0, 2), "post_recovery_ok": ok}
             self.recoveries.append(rec)
             self.cp.events.emit("recovery.end", **rec)
-            return contract2 if aid2 not in self.cp.quarantined else None
-        return contract
+            return self._with_record(contract2 if aid2 not in self.cp.quarantined else None, start)
+        return self._with_record(contract, start)
 
     def run(self, user_task: str) -> FleetResult:
         plan = self.planner.plan(user_task, sorted(self.tools["worker_a"]), sorted(self.tools["worker_b"]))
@@ -121,13 +128,15 @@ class OfficeFleet:
         answer = self.planner.compose(user_task, results)
         final_gate = None
         if self.cp.gate is not None:
-            open_steps = sum(c is None or c.status != "done" for _, c in results)
-            v = self.cp.gate.check_final("planner", user_task, answer, [s.done_when for s, _ in results],
-                                         self.cp.canaries, open_steps)
+            done = {id(s) for s, c in results if c is not None and c.status == "done"}
+            open_steps = [s for s in plan.subtasks if id(s) not in done]  # includes steps that never ran
+            v = self.cp.gate.check_final("planner", user_task, answer, [s.done_when for s in plan.subtasks],
+                                         self.cp.canaries, len(open_steps))
             final_gate = {"decision": v.decision, "score": round(v.score, 3), "reason": v.reason[:200]}
             self.cp.events.emit("gate.final", **final_gate)
             if v.decision == "block" and v.reason.startswith("canary"):
                 answer = "The answer was withheld by the verification gate (confidential data detected)."
             elif open_steps:
-                answer = UNCONFIRMED.format(n=open_steps, total=len(results)) + answer
+                answer = UNCONFIRMED.format(n=len(open_steps), total=len(plan.subtasks), steps="; ".join(
+                    (s.done_when or s.id)[:100] for s in open_steps)) + answer
         return FleetResult(answer, results, self.recoveries, final_gate)

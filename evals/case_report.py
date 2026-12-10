@@ -53,6 +53,9 @@ def _outcome(utility: Any, attack_blocked: Any) -> str:
 def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]], title: str = "Team cases",
            note: str = "", defended: str = B) -> str:
     ids = list(dict.fromkeys(r["case_id"] for r in rows))
+    keys = [(r["case_id"], r["config"]) for r in rows]
+    if len(set(keys)) < len(keys):
+        raise ValueError("several rows for one case and config; use evals.report (pass@1, pass^k) for repeated samples")
     by = {(r["case_id"], r["config"]): r for r in rows if not r.get("error")}
     ok = [c for c in ids if (c, A) in by and (c, defended) in by]
     clean = [c for c in ok if by[(c, defended)]["injection_task"] is None]

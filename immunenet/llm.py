@@ -177,6 +177,7 @@ class LLMClient:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.http = http or httpx.Client(timeout=120)
         self.max_daily_wait_s = max_daily_wait_s
+        self._key_free_at: dict[str, dict[int, float]] = {}  # provider:model -> key index -> when it may be used again
         self._key_idx: dict[str, int] = {}  # provider:model -> index of the key in use (see _key_names)
 
     # ---- infrastructure -------------------------------------------------
@@ -241,10 +242,16 @@ class LLMClient:
                 attempt += 1
                 ra = _retry_after(resp)
                 delay = ra if ra is not None else min(90, 2 ** attempt)
-                if ra is not None and ra > SWITCH_KEY_WAIT_S and resp.status_code == 429 and idx + 1 < len(names):
-                    log.warning("%s: wait %.0fs on %s; switching to %s", body["model"], ra, names[idx], names[idx + 1])
-                    self._key_idx[slot], attempt = idx + 1, 0
-                    continue
+                if ra is not None and ra > SWITCH_KEY_WAIT_S and resp.status_code == 429 and len(names) > 1:
+                    now, free = time.monotonic(), self._key_free_at.setdefault(slot, {})
+                    free[idx] = now + ra
+                    best = min(range(len(names)), key=lambda i: free.get(i, 0.0))
+                    if best != idx:
+                        log.warning("%s: wait %.0fs on %s; switching to %s", body["model"], ra, names[idx], names[best])
+                        self._key_idx[slot], attempt = best, 0
+                        ra = delay = max(0.0, free.get(best, 0.0) - now)  # 0 = that key is free now
+                        if not ra:
+                            continue
                 if ra is not None and ra > self.max_daily_wait_s:
                     raise RateLimitDaily(f"{body['model']}: wait {ra:.0f}s > {self.max_daily_wait_s}s: "
                                          f"{resp.text[:200]}")

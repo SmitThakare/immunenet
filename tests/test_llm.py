@@ -156,3 +156,19 @@ def test_short_pauses_and_single_keys_still_wait(tmp_path, monkeypatch):
     two = {"GROQ_API_KEY": "k1", "GROQ_API_KEY_2": "k2"}
     assert _near_daily_limit(tmp_path, monkeypatch, "20s", two) == ["k1", "k1"]
     assert _near_daily_limit(tmp_path / "b", monkeypatch, "5m20s", {"GROQ_API_KEY": "k1"}) == ["k1", "k1"]
+
+
+def test_goes_back_to_the_first_key_when_it_is_free_sooner(tmp_path, monkeypatch):
+    used = []
+
+    def handler(req):
+        key = req.headers["authorization"].removeprefix("Bearer ")
+        used.append(key)
+        if len(used) > 2:
+            return httpx.Response(200, json=_ok("hi"))
+        wait = "5m0s" if key == "k1" else "2h0m0s"
+        return httpx.Response(429, json={"error": {"message": f"Please try again in {wait}"}})
+
+    c = make_client(tmp_path, handler, monkeypatch)
+    c.env = {**c.env, "GROQ_API_KEY": "k1", "GROQ_API_KEY_2": "k2"}
+    assert c.chat([{"role": "user", "content": "q"}], role="worker").content == "hi" and used == ["k1", "k2", "k1"]

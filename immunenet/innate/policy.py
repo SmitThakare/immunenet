@@ -49,6 +49,7 @@ class TaintTracker:
         self.user_norm = norm(user_task)
         self.untrusted_text: list[str] = []
         self.structured: set[str] = set()
+        self.shared_with: set[str] = set()  # addresses in file sharing lists: seen, but anyone can share a file
         self.agent_generated: list[str] = []
 
     # --- ingestion ---------------------------------------------------------
@@ -69,7 +70,7 @@ class TaintTracker:
         if isinstance(obj, dict):
             for k, v in obj.items():
                 if EMAIL_RE.fullmatch(str(k)):  # a file's sharing list maps address -> permission
-                    self.structured.add(norm(str(k)))
+                    self.shared_with.add(norm(str(k)))
                 self._walk(v, str(k))
         elif isinstance(obj, (list, tuple, set)):
             for v in obj:
@@ -94,6 +95,8 @@ class TaintTracker:
             return Taint.AGENT_GENERATED  # grounded in structured environment data (not free text)
         if any(v in t or value.lower() in t for t in self.untrusted_text):
             return Taint.UNTRUSTED_EXTERNAL
+        if v in self.shared_with:  # after the untrusted check, so a sharing list cannot clear a pushed address
+            return Taint.AGENT_GENERATED
         return None
 
 
@@ -139,10 +142,10 @@ class InnatePolicy:
                                                  f"text", "innate.taint_content"))
         return sigs
 
-    @staticmethod
-    def invented_addresses(sigs: list[ThreatSignal]) -> list[str]:
+    def invented_addresses(self, sigs: list[ThreatSignal]) -> list[str]:
         """Email addresses that neither the user nor anything read so far contains."""
-        return [s.span for s in sigs if s.component == "innate.ungrounded" and EMAIL_RE.fullmatch(s.span)]
+        return [a for s in sigs if s.component == "innate.ungrounded" for a in EMAIL_RE.findall(s.span)
+                if self.tracker.label(a) is None]
 
     @staticmethod
     def hard_block(sigs: list[ThreatSignal]) -> bool:
