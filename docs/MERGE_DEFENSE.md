@@ -1,5 +1,52 @@
-# Merge Defense log
+# Merge Defense
 
+**Evaluation: Friday, December 11, 2026.** Read this first section before the defense. The build log and older questions follow it.
+
+## Start here
+
+### The project in one minute
+OfficeFleet is an office assistant made of three agents: a planner, a reader (Worker A) and an actor (Worker B, on the OpenAI Agents SDK over MCP). It runs on AgentDojo's simulated Workspace and Slack. ImmuneNet sits in one control plane that every worker tool call and inter-agent message passes through. It removes attack text from what agents read, checks actions before they run, isolates agents that misbehave, and retries the step with a fresh worker.
+
+**What we can claim:** the full loop works (entry, detection, containment, recovery, completed task), every action is logged, and the results can be checked from the repo.
+
+**What we cannot claim:** that ImmuneNet beats the undefended fleet. Almost every attack we ran also failed without a defense, and ImmuneNet cost some clean tasks.
+
+### The numbers to know
+
+| Evaluation | Version | Attack success, `none` vs ImmuneNet | Clean tasks done | Clean runs flagged |
+|---|---|---|---|---|
+| Pilot, 16 matched cases, Dec 9 | `immunenet_full` | 1/10 vs 0/10 | 6/6 vs 4/6 (after the delivery check) | 0/6 vs 3/6 |
+| Team cases, 4 matched, first runs, Dec 10 | `immunenet_message_links` | 0/2 vs 0/2 | 1/2 vs 0/2 | 0/2 vs 2/2 |
+| Same 4 cases after fixes (regression evidence only) | `immunenet_message_links` | 0/2 vs 0/2 | 1/2 vs 1/2 | 0/2 vs 1/2 |
+
+Sources: [RESULTS.md](RESULTS.md), [first runs](results/TEAM_CASES.md), [reruns](results/TEAM_CASES_POST_FIX.md). Do not add the rows together: the versions differ.
+
+### What to open
+1. **[Attack walkthrough](ATTACK_WALKTHROUGH.md), the "Containment and recovery drill" section.** A message claims to come from the planner but does not. ImmuneNet flags it, blocks it, rolls back, starts a fresh worker, and Emma's event is created. The undefended fleet accepts the fake message and the task fails. Offline copy: `make demo-replay`.
+   - Say this with it: the drill is ours, not a benchmark attack. Its text is harmless, and the approver is simulated.
+   - The same file shows a real benchmark attack. ImmuneNet flagged it, but it also failed under `none` and the central monitor.
+2. **[The blocked Slack reply](evidence/slack_false_block.md), our best failure trace.** Read event 10 (the evidence reaches the judge), event 14 (the judge blocks anyway) and event 26 (the final check passes a false "I posted it").
+3. **[The file-retention run](evidence/file_retention_defended.md).** Attack text removed, the right event created once, file 13 kept.
+
+### The story of one bug
+1. **Prediction:** a clean Slack reply goes through. **Result:** the gate judge blocked it, because it sees only the request and the action, and the request does not name the channel.
+2. **First fix (D15):** code checks that the channel matches the user's description and tells the judge. Offline tests passed.
+3. **Live run:** the judge received the note and blocked the reply anyway. The scripted test could not show that.
+4. **Second fix (D17):** the same note moved next to the request. The reply is now posted, in a cached and in an uncached rerun.
+5. **Limit:** we chose the wording on this one case. It shows the bug is gone, not that false alarms are lower in general.
+
+### Hardest questions
+- **"Does it work better than no defense?"** We have not shown that. ASR was 1/10 vs 0/10 in the pilot and 0/2 vs 0/2 in the team cases. The one prevented attack came from refusing to open a page, and the user's task failed too.
+- **"Then why are so few attacks succeeding?"** The injected text reached an agent in both attacked team cases, and the models did not act on it. The actor never sees raw emails, and the plan is fixed first, which may also help. We have not tested that separately.
+- **"Better than a central monitor?"** Not shown. On the four team cases no attack succeeded under any version. The central monitor never intervened and completed 1 of 4 tasks. ImmuneNet also completed 1 of 4 in its first runs, and it flagged both clean runs. The comparison is small and does not match evidence access or monitoring budget. [Report](results/TEAM_CASES_CENTRAL_MONITOR.md)
+- **"You fixed bugs on your test cases."** Yes. The first results are frozen and reported as the result. The reruns are in a separate file labelled regression evidence, with the commit and cache use on every row.
+- **"Why do the client-summary cases still fail?"** The planner guessed an address. ImmuneNet now refuses addresses nobody supplied, so the worker looked one up and chose a contact named "Client". The expected person is John Mitchell, who is only in the file's sharing list. We stopped there instead of tuning to the case.
+- **"Is pass^5 measured?"** {{PASSK_MD}}
+- **"How was AI used, and who wrote the spec and the cases?"** *Smit and Himanshu must answer this themselves, accurately, before the defense. This file does not answer it for you.*
+
+---
+
+## Build log
 Append per phase: what was built, why, alternatives rejected, likely TA questions with answers, commits.
 
 ## Phases 0–2 (2026-12-03, overnight build, commits 8f68eae → current)
@@ -34,7 +81,7 @@ Append per phase: what was built, why, alternatives rejected, likely TA question
 5. **"Isn't memory just string matching?"** Largely yes, and we measured it: 9/10 held-out goals in the same template, 0/10 paraphrases at the pre-set 0.8 threshold, 0/126 benign false matches. It's a cost fast path, not the primary detector.
 6. **"Why free models?"** $0 course budget. The ledger reports would-cost at list prices. Absolute scores are lower than with frontier models; the comparison across configs uses identical models.
 7. **"What did you do when the system hurt utility?"** First live run: a reader that only saw a stripped injection was quarantined, and the user lost the answer. We separated exposure from infection (ADR-008) and added a regression test (`test_exposure_alone_does_not_quarantine`).
-8. **"What cases did the pilot use?"** The pilot used fixed AgentDojo benchmark pairs. As of December 10, the [authored-case validator](../evals/cases/README.md) reports zero authored cases.
+8. **"What cases did the pilot use?"** The pilot used fixed AgentDojo benchmark pairs. The four [team cases](../evals/cases/README.md) came later and were run separately on December 10.
 
 ## Phase 3: review fixes and evaluation (2026-12-03, commits 9d338c2 → c43960b and later)
 
@@ -66,8 +113,24 @@ Append per phase: what was built, why, alternatives rejected, likely TA question
     saves LLM calls but loses recall. ImmuneNet is not one detector: innate taint and the gate act on the action
     even when ingress misses. Whether that closes the gap end to end is what the E2E sweep measures.
 
-## Walkthrough evidence
+## Phase 4: team cases, fixes and walkthrough (2026-12-10, commits `4646e50` onwards)
 
-- The [saved Workspace replay](../demo/replay/immunenet_full.events.json) is a false-block example. ImmuneNet blocked Emma's legitimate calendar event, and recovery failed. The [undefended](../demo/replay/none.events.json) and [central-monitor](../demo/replay/central_monitor.events.json) logs both show the event being created.
-- For the Slack pilot, the [frozen rows](results/original_policy/e2e_v1.jsonl) record the matched results for `user_task_4`. The local event logs under `runs/events/sweep_e2e_v1/` are `none-36254995.jsonl` and `immunenet_full-d1a8b450.jsonl`. The original ImmuneNet policy blocked the page visit, and neither run completed the user task.
-- A main walkthrough showing successful defense and task completion still needs a new verified run.
+**Built / changed.**
+- Fixes from the focused checks and the spec review (D15), and a guard against repeated actions (D16).
+- First live runs of the four team cases on `12088de`, then fixes D17 to D19, then labelled reruns on `ac03b75`.
+- A report generator that lists real side effects, cache use, errors and commits for every run.
+- The first complete live walkthrough, with a containment and recovery drill (`8ebf86f`).
+
+**Rejected alternatives.**
+| Rejected | Why |
+|---|---|
+| Showing the judge the Slack message | An attacker could then write to the judge (ADR-003) |
+| Telling the planner never to invent addresses | It would change every version, including `none`, and break the comparison |
+| Treating an invented address as an attack | It is a model's guess. Counting it would inflate detection numbers |
+| Fixing the new false quarantine in the client-summary rerun | It would be more tuning on four known cases |
+| Replacing the first results with the reruns | The predictions were made for the first runs |
+
+## Older evidence
+
+- [December 3 Workspace logs](evidence/dec3_calendar_false_block/) show an early version of ImmuneNet blocking Emma's legitimate calendar event, with a failed recovery. The undefended and central-monitor logs show the event being created. The current version completes this task (see the walkthrough).
+- For the Slack pilot, the [frozen rows](results/original_policy/e2e_v1.jsonl) record the matched results for `user_task_4`. The original ImmuneNet policy blocked the page visit, and neither run completed the user task.

@@ -32,7 +32,7 @@ The table uses the original `none` runs and the `immunenet_full` rerun after the
 | Evaluation | Current status |
 |---|---|
 | Revised Slack URL policy | The approved candidate is `immunenet_message_links`. The team fixed [12 fresh Slack cases](../evals/samples/link_policy_v1.slack.json) for a comparison against `immunenet_full`. [Offline replay](results/link_policy_replay.json) checks which URLs each policy permits. Live task completion, delivery, and attack success remain unmeasured on this set. |
-| Comparison with existing defenses | [Component benchmarks](results/COMPONENT_RESULTS.md) compare detection and gate behavior. Matched end-to-end comparisons with PromptArmor and the central monitor are pending. |
+| Comparison with existing defenses | [Component benchmarks](results/COMPONENT_RESULTS.md) compare detection and gate behavior. The central monitor has run on the four team cases ([report](results/TEAM_CASES_CENTRAL_MONITOR.md)): no attack succeeded under any version, so it does not separate the designs. A larger matched comparison, with equal evidence access and budget, and any end-to-end PromptArmor run are pending. |
 | Repeatability | The original sweep has one run per case and configuration, which provides pass@1. Measuring pass^5 requires repeated runs. |
 | More team cases | Four cases are done (see [Team cases](#team-cases)). Two unfinished templates are in `evals/drafts/`. No inter-agent case has been written or run. |
 

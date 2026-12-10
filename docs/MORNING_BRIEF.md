@@ -1,3 +1,6 @@
+> **Historical, December 3.** Its blockers, results and to-do list are out of date. Current state: [PROGRESS.md](PROGRESS.md),
+> latest entry.
+
 # Morning brief (2026-12-03, overnight build)
 
 ## What works (commands)

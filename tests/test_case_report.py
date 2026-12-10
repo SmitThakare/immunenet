@@ -69,3 +69,8 @@ def test_reruns_can_be_compared_with_the_saved_undefended_rows(tmp_path):
     got = json.loads(out.with_suffix(".json").read_text())
     assert [(r["case_id"], r["config"], r["code_commit"], r["utility"]) for r in got] == [
         ("c1", "none", "old1234", True), ("c1", D, "new1234", True)]
+
+
+def test_another_defense_can_take_the_second_column():
+    md = render([row("c1"), row("c1", "central_monitor", util=False)], {}, defended="central_monitor")
+    assert "| `none` | `central_monitor` |" in md and "Matched cases: 1 of 1" in md

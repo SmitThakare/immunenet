@@ -1,3 +1,7 @@
+> **Superseded on December 10.** This file describes the state on December 9, before the team cases, fixes D15 to D19 and the
+> live walkthrough. For the current state read [PROGRESS.md](PROGRESS.md) (latest entry) and [MERGE_DEFENSE.md](MERGE_DEFENSE.md).
+> The rules and the "Things that will bite you" section still apply.
+
 # Handoff for coding agents (state as of 2026-12-09, 17:30 EST)
 
 > **Update 18:45:** task 3 (the `none` vs `immunenet_full` sweep) is done. See `docs/RESULTS.md` section 1 and the end of

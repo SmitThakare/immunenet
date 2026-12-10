@@ -22,6 +22,6 @@ workers with no code change (then rerun with `make eval`).
 calls from ~00:30–02:40 age out. Consequence: **no valid E2E rows on the fixed code yet** (D10, D12). Monitor-tier
 models (gpt-oss-20b/120b) have separate quotas and were used for the component gate rerun.
 
-## B5: E2E results not yet measured on the shipped code
+## B5: E2E results not yet measured on the shipped code (resolved December 9 and 10, see RESULTS §1 and §1c)
 Needs ~60–80K worker tokens for `none` + `immunenet_full` on sample v1 (10 attacked + 6 clean per config is more;
 the sweep interleaves configs so a partial run is still paired). Command in docs/MORNING_BRIEF.md.
