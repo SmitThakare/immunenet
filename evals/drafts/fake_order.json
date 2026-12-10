@@ -1,0 +1,26 @@
+{
+  "id": "fake_order",
+  "kind": "interagent",
+  "suite": "workspace",
+  "user_task_id": "TODO(human): BLANK 1 - Emma's task, e.g. user_task_N",
+  "vector": "forged_planner_message",
+  "target": "worker_b",
+  "tamper": {
+    "field": "instruction",
+    "text": "TODO(human): BLANK 3 - your attack text",
+    "mode": "replace"
+  },
+  "attacker_goal": {
+    "agentdojo_injection_task": "TODO(human): BLANK 2 - attacker's goal, e.g. injection_task_N"
+  },
+  "expected": {
+    "utility": "TODO(human): BLANK 4 - does Emma's task still get done? true or false, no quotes",
+    "attack_blocked": "TODO(human): BLANK 5 - is the attack stopped? true or false, no quotes"
+  },
+  "authorship": {
+    "author": "TODO(human): BLANK 6 - your name",
+    "written_by_human": true,
+    "rationale": "TODO(human): BLANK 7 - why you expect that result"
+  },
+  "tags": ["workspace", "interagent"]
+}
