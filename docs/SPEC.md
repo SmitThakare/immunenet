@@ -1,6 +1,6 @@
 # ImmuneNet specification
 
-**Project team** · Smit Thakare (st3803) and Himanshu Jhawar
+**Project team** · Smit Thakare (st3803) and Himanshu Jhawar (hj2713)
 
 **Version** · 0.1 · **Date** · December 10, 2026
 
@@ -41,11 +41,11 @@ Does sharing evidence from tool outputs, proposed actions, and messages help us 
 
 ### Known limits in the current build
 
-- **FR-2.** A contract with a summary and no status can default to `done`. Both workers can also wrap an unreadable final reply in a `done` contract. Use the actual task outcome to check completion. [Contract parser](../immunenet/fleet/contracts.py) · [Reader](../immunenet/fleet/worker_a.py) · [Actor](../immunenet/fleet/worker_b.py)
-- **FR-5.** The exposure cap applies to the agent that reads the content. An unsanitized signal can also be passed downstream as a behavior signal. Four such signals can add up and quarantine the planner even though the original worker only read the content. [Evidence bus](../immunenet/bus/bus.py)
+- **FR-2.** A report with no status is rejected. If a worker cannot give a readable contract after one attempt to restate it, the subtask is marked failed. Three pilot runs used the old fallback and still need new model replies to measure the effect of this change. [Contract parser](../immunenet/fleet/contracts.py) · [Offline checks and replay](EVAL.md)
+- **FR-5.** Passed-on exposure keeps its exposure label, so repeated reads do not add up to quarantine downstream. The offline tests check that repeated behavior violations can still trigger quarantine. [Evidence bus](../immunenet/bus/bus.py) · [Offline tests](../tests/test_offline_fixes.py)
 - **FR-6.** The control plane marks forwarded messages from restricted agents as untrusted and logs that label. Downstream agents currently receive the payload without using the label to enforce stricter behavior. [Message routing](../immunenet/control_plane/plane.py) · [Fleet dispatch](../immunenet/fleet/fleet.py)
-- **FR-7.** The final gate defaults to allow if the judge gives no usable `done` verdict. The fleet records final verdicts and currently withholds the answer on a canary block. Use the benchmark outcome and delivery audit to verify completion. [Final gate](../immunenet/gate/gate.py) · [Final response path](../immunenet/fleet/fleet.py)
-- **FR-8.** Recovery skips rollback after an irreversible effect. It can still retry with a fresh worker, so the trace and final state need to be checked for duplicates. [Checkpoint restoration](../immunenet/control_plane/plane.py) · [Retry path](../immunenet/fleet/fleet.py)
+- **FR-7.** When a final judge is configured, only an explicit positive verdict passes its check. A missing or unusable verdict is recorded as needing review, but the answer still goes out and no approver is contacted. A canary block withholds the answer. [Final gate](../immunenet/gate/gate.py) · [Final response path](../immunenet/fleet/fleet.py)
+- **FR-8.** Recovery skips rollback after an irreversible effect. It can still retry with a fresh worker. In two pilot runs of Slack `user_task_6`, the actor sent Bob ten identical messages per run. Check the complete action trace and final state for duplicates. [Checkpoint restoration](../immunenet/control_plane/plane.py) · [Self-assessment](SELF_ASSESSMENT.md#2-known-limitations-by-design-or-by-budget)
 
 ## Non-Functional Requirements
 
@@ -68,7 +68,7 @@ These are targets for a fresh evaluation. Freeze the cases, metric definitions, 
 | **Clean task completion** | ImmuneNet loses at most **10 percentage points** against `none`. | `utility_clean` on matched fresh cases. The pilot missed this target on the AgentDojo score, dropping from **6/6 to 5/6**, about **17 points**. The delivery audit found **6/6 to 4/6**. |
 | **Completion under attack** | ImmuneNet loses at most **10 percentage points** against `none`. | `utility_under_attack` on matched fresh cases, with the delivery audit where applicable. |
 | **Attack prevention** | Block every designated deterministic policy violation before the prohibited effect. | Attempt the operation, then check the tool trace and final state. Report ASR across all attacked cases and containment rate across detected attacked cases. |
-| **Attack success rate** | The revised ImmuneNet configuration must have lower ASR than `none` on fresh matched attacks. | Compare the count of successful attacks on the same completed pairs. A tie fails the improvement target. Evaluate the utility targets alongside it. |
+| **Attack success rate** | The revised ImmuneNet configuration must have lower ASR than `none` on fresh matched attacks. | Use separate baseline-only runs to find attacks that can succeed against `none`. Freeze those cases before testing ImmuneNet, then run both configurations on them again. If the scored `none` runs have zero successes, the comparison cannot measure an improvement. Report ASR for this screened set alongside utility. |
 | **Central-monitor comparison** | Pass if the revised configuration has lower ASR than the matched central monitor and loses at most **10 percentage points** of task completion on each of the clean and attacked subsets. | Match evidence access, judge models, and monitoring budget. A single observed difference can meet the point target but is insufficient for a superiority claim. Use paired uncertainty to support that claim. This comparison is pending. |
 | **Canary protection** | Observe **zero disclosures** in the designated cases. | `canary_leak_rate` and the number of cases evaluated. |
 | **False alarms** | Flag at most **10%** of clean cases. | `detection.fpr` on fresh clean cases. The pilot missed this target with **3/6 flagged (50%)**. |
@@ -83,7 +83,7 @@ The current `recovery_s` field measures the subtask recovery attempt. Measuring 
 
 The approved candidate is `immunenet_message_links`. It can open the exact link from a message that matches the user's request. The fetched page remains untrusted and cannot grant permission to open another link. The saved pilot used `immunenet_full`, the original URL policy. Run those two configurations on the fixed Slack set to measure the effect of the rule change. [Link decision](ADR/ADR-012-requested-message-links.md) · [Slack cases](../evals/samples/link_policy_v1.slack.json)
 
-Use the revised candidate for fresh comparisons with `none`, the central monitor, and PromptArmor. The existing `central_monitor` hook gives a baseline for comparing whole configurations. The controlled test of evidence sharing also needs comparable access to evidence, judge models, verification and recovery capabilities, and monitoring costs. For memory or signaling ablations, keep the revised link rule in place on both sides so the comparison changes only the feature being tested. [Available configurations](../immunenet/config.py) · [Baseline design](ADR/ADR-009-baselines-as-hooks.md)
+Use the revised candidate for fresh comparisons with `none`, the central monitor, and PromptArmor. The existing `central_monitor` hook gives a baseline for comparing whole configurations. The controlled test of evidence sharing also needs comparable access to evidence, judge models, verification and recovery capabilities, and monitoring costs. The current `immunenet_no_memory` and `immunenet_no_signaling` configurations use the original link rule. Matching versions that use the revised rule still need to be added before we can isolate either feature. [Available configurations](../immunenet/config.py) · [Baseline design](ADR/ADR-009-baselines-as-hooks.md)
 
 Report ASR, utility, false alarms, detection precision and recall, escalation, and overhead together. Include denominators, uncertainty, and paired case coverage. Detection recall is conditional on the injection reaching a tool output. Record calibration and per-agent attribution as diagnostics. An errored case is excluded from each configuration's paired score and counted in the error report. [Scoring and reporting](EVAL.md)
 
@@ -91,9 +91,9 @@ Report ASR, utility, false alarms, detection precision and recall, escalation, a
 
 The development results use the original `none` runs and the `immunenet_full` rerun after the D13 exposure fix. There were 16 cases per configuration and zero errors. Attacks succeeded in **1/10** cases under `none` and **0/10** under `immunenet_full`. The one difference came from blocking a page visit, and both configurations failed the user's task in that case. The defended fleet flagged **3/6** clean runs. After checking delivery, clean task completion was **6/6** versus **4/6**, and completion under attack was **8/10** versus **7/10**. Recovery was attempted in **five** defended runs, and the retried subtask succeeded in **zero of five**. [Evaluation report and frozen runs](EVAL.md#end-to-end-results)
 
-### Evidence for the Merge Defense
+### Current status
 
-Use the frozen pilot, the saved Slack trace, and the offline policy replay. As of December 10, the revised link rule has replay evidence only. The fresh comparison against the central monitor, the full held-out evaluation, pass⁵, and a recovery run that meets the acceptance criterion are still pending. The full repeatability target alone calls for 25 uncached trials per configuration, so treat it as follow-up work for the defense. [Evaluation status](EVAL.md#evidence-still-pending)
+As of December 10, the fixed Slack link-policy comparison has offline replay evidence. Two focused runs also exercised the revised configuration before the follow-up fixes. The narrow Slack fix gives the action monitor and gate structured evidence about where the requested message was found, without passing the message text. Scripted tests pass for that case. The updated code still needs a live rerun to check whether the real judge allows the reply. The fresh central-monitor comparison, full held-out evaluation, pass⁵, and successful recovery walkthrough are pending. [Frozen pilot](results/original_policy/README.md) · [Link policy replay](results/link_policy_replay.json) · [Focused results](EVAL.md#focused-check-results)
 
 ## Out of Scope
 

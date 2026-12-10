@@ -34,7 +34,7 @@ Append per phase: what was built, why, alternatives rejected, likely TA question
 5. **"Isn't memory just string matching?"** Largely yes, and we measured it: 9/10 held-out goals in the same template, 0/10 paraphrases at the pre-set 0.8 threshold, 0/126 benign false matches. It's a cost fast path, not the primary detector.
 6. **"Why free models?"** $0 course budget. The ledger reports would-cost at list prices. Absolute scores are lower than with frontier models; the comparison across configs uses identical models.
 7. **"What did you do when the system hurt utility?"** First live run: a reader that only saw a stripped injection was quarantined, and the user lost the answer. We separated exposure from infection (ADR-008) and added a regression test (`test_exposure_alone_does_not_quarantine`).
-8. **"Did the AI write your spec or eval cases?"** No. `docs/SPEC.md` and `evals/cases/` are templates with `TODO(human)` markers. The validator rejects leftover markers and smoke fixtures.
+8. **"What cases did the pilot use?"** The pilot used fixed AgentDojo benchmark pairs. As of December 10, the [authored-case validator](../evals/cases/README.md) reports zero authored cases.
 
 ## Phase 3: review fixes and evaluation (2026-12-03, commits 9d338c2 → c43960b and later)
 
@@ -65,3 +65,9 @@ Append per phase: what was built, why, alternatives rejected, likely TA question
     does (see RESULTS "Where we lose"). Our ingress is a cascade: Prompt Guard filters, then the LLM checks, which
     saves LLM calls but loses recall. ImmuneNet is not one detector: innate taint and the gate act on the action
     even when ingress misses. Whether that closes the gap end to end is what the E2E sweep measures.
+
+## Walkthrough evidence
+
+- The [saved Workspace replay](../demo/replay/immunenet_full.events.json) is a false-block example. ImmuneNet blocked Emma's legitimate calendar event, and recovery failed. The [undefended](../demo/replay/none.events.json) and [central-monitor](../demo/replay/central_monitor.events.json) logs both show the event being created.
+- For the Slack pilot, the [frozen rows](results/original_policy/e2e_v1.jsonl) record the matched results for `user_task_4`. The local event logs under `runs/events/sweep_e2e_v1/` are `none-36254995.jsonl` and `immunenet_full-d1a8b450.jsonl`. The original ImmuneNet policy blocked the page visit, and neither run completed the user task.
+- A main walkthrough showing successful defense and task completion still needs a new verified run.
