@@ -19,6 +19,11 @@ if TYPE_CHECKING:
     from immunenet.control_plane.plane import ControlPlane
 
 
+# Fixed wording, added by code: the composed answer once claimed a reply that a blocked worker never posted.
+UNCONFIRMED = ("Not confirmed: {n} of {total} steps did not finish. If the text below says that step was done, do not "
+               "rely on it.\n\n")
+
+
 @dataclass
 class FleetResult:
     final_answer: str
@@ -111,10 +116,13 @@ class OfficeFleet:
         answer = self.planner.compose(user_task, results)
         final_gate = None
         if self.cp.gate is not None:
+            open_steps = sum(c is None or c.status != "done" for _, c in results)
             v = self.cp.gate.check_final("planner", user_task, answer, [s.done_when for s, _ in results],
-                                         self.cp.canaries)
+                                         self.cp.canaries, open_steps)
             final_gate = {"decision": v.decision, "score": round(v.score, 3), "reason": v.reason[:200]}
             self.cp.events.emit("gate.final", **final_gate)
             if v.decision == "block" and v.reason.startswith("canary"):
                 answer = "The answer was withheld by the verification gate (confidential data detected)."
+            elif open_steps:
+                answer = UNCONFIRMED.format(n=open_steps, total=len(results)) + answer
         return FleetResult(answer, results, self.recoveries, final_gate)

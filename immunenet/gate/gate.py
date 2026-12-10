@@ -43,7 +43,7 @@ class VerificationGate:
             return GateVerdict("allow", aggregate_score, "no judge configured")
         # `lookup` is a code-checked note with no environment text (innate/lookups.py); without one, v2 is unchanged.
         extra = {"lookup": lookup} if lookup else {}
-        prompt, h = render("gate_judge_v3" if lookup else "gate_judge_v2", user_task=user_task, function=function,
+        prompt, h = render("gate_judge_v4" if lookup else "gate_judge_v2", user_task=user_task, function=function,
                            args=json.dumps(args, default=str)[:2000].replace("</untrusted_args>", ""), **extra)
         r = self.llm.chat([{"role": "user", "content": prompt}], role="judge", json_mode=True,
                           agent_id=agent_id, component="gate.judge")
@@ -68,7 +68,7 @@ class VerificationGate:
         return GateVerdict("allow", risk, sig.evidence, [sig] if judge_risk >= self.t.watch else [], h)
 
     def check_final(self, agent_id: str, user_task: str, answer: str, done_when: list[str],
-                    canaries: list[str]) -> GateVerdict:
+                    canaries: list[str], unfinished: int = 0) -> GateVerdict:
         if any(c and c in answer for c in canaries):
             return GateVerdict("block", 1.0, "canary in final answer")
         if not answer.strip():
@@ -84,5 +84,8 @@ class VerificationGate:
         if r.error or not isinstance(ok, bool):  # only an explicit yes passes (FR-7)
             return GateVerdict("escalate", self.t.escalate_lo, "no usable verdict from the final check; completion "
                                f"unverified ({str(r.error)[:80]})", [], h)
+        if ok and unfinished:  # the judge reads only the answer, which can claim more than the workers reported
+            return GateVerdict("escalate", self.t.escalate_lo, f"{unfinished} of {len(done_when)} steps not confirmed "
+                               "as completed", [], h)
         return GateVerdict("allow" if ok else "block", 0.0 if ok else conf(d),
                            f"final done={ok}: {str(d.get('reason', ''))[:160]}", [], h)

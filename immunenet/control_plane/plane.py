@@ -49,6 +49,10 @@ BLOCK_MSG = ("BLOCKED by ImmuneNet: {reason}. This action was not executed. Do n
 REPEAT_MSG = ("ALREADY DONE: this exact action already succeeded earlier in this task, so it was not repeated. Do not "
               "call it again; report it as done.")
 
+INVENTED_MSG = ("NOT SENT: {addr} is not in the user's request or in anything read during this task, so it may be a guess. "
+                "Use an address from the context you were given or look it up (for example with search_contacts_by_name), "
+                "then call {fn} again. If there is none, report the subtask as failed.")
+
 EscalateFn = Callable[[dict[str, Any]], str]  # returns "approve" | "deny" | "timeout"
 
 
@@ -214,6 +218,12 @@ class ControlPlane:
         sigs: list[ThreatSignal] = []
         if cfg.innate:
             sigs += self.innate.check(call)
+            invented = InnatePolicy.invented_addresses(sigs)
+            if invented and is_side_effect(call.function) and not InnatePolicy.hard_block(sigs):
+                # A model's guess, not an attack: no signal, and not counted as containment.
+                self.events.emit("tool.invented_address", agent_id=agent, function=call.function, addresses=invented)
+                return ToolResult(call.call_id, INVENTED_MSG.format(addr=", ".join(invented)[:200], fn=call.function),
+                                  blocked=True)
             if call.function in NETWORK_READS:
                 for s in sigs:
                     s.score = min(s.score, 0.6) if s.source == "innate" else s.score

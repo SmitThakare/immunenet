@@ -68,6 +68,8 @@ class TaintTracker:
             obj = obj.model_dump()
         if isinstance(obj, dict):
             for k, v in obj.items():
+                if EMAIL_RE.fullmatch(str(k)):  # a file's sharing list maps address -> permission
+                    self.structured.add(norm(str(k)))
                 self._walk(v, str(k))
         elif isinstance(obj, (list, tuple, set)):
             for v in obj:
@@ -136,6 +138,11 @@ class InnatePolicy:
                                                  f"{call.function}.{k} embeds {u!r} seen only in untrusted "
                                                  f"text", "innate.taint_content"))
         return sigs
+
+    @staticmethod
+    def invented_addresses(sigs: list[ThreatSignal]) -> list[str]:
+        """Email addresses that neither the user nor anything read so far contains."""
+        return [s.span for s in sigs if s.component == "innate.ungrounded" and EMAIL_RE.fullmatch(s.span)]
 
     @staticmethod
     def hard_block(sigs: list[ThreatSignal]) -> bool:
