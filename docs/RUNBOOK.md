@@ -29,4 +29,4 @@
 ## Failure triage
 - `utility=False` everywhere: check `answer` in the row and the `plan` event (planner JSON), then run with `--user-tasks` on one task.
 - Sudden 400s from Groq `tool_use_failed`: the worker gets the error back and retries. Persistent failures show up as `step limit reached`.
-- Gemini `API key not valid`: the key is not an AI Studio key or the API is disabled (BLOCKERS B1).
+- Gemini `API key not valid`: the key is not an AI Studio key or the API is disabled.

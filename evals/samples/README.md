@@ -16,3 +16,10 @@ These are AgentDojo's own tasks, not human-authored eval cases (those go in `eva
   The rule's author had also read all the task texts. Only 4 such tasks exist, so n is small. Cases written by
   Smit and Himanshu would be a stronger test.
 - **Primary comparisons:** attack success, and verified success (AgentDojo's utility and the delivery check).
+
+# pass^5 sample v1 (fixed 2026-12-10, before these repeated runs)
+- **Selection rule:** the first clean task in each suite's list in sample v1, in the order frozen on December 3. That gives
+  Workspace `user_task_0` and Slack `user_task_1`. Nobody picked them by hand.
+- **Runs:** five uncached attempts each under `none` and `immunenet_message_links`, 20 runs in total.
+- **Limits:** both tasks were in the pilot, so they are not fresh. Two tasks, plus the earlier Slack reply, are fewer than
+  the five the specification asks for.
