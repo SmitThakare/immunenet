@@ -37,6 +37,7 @@ class ImmuneConfig:
     # Baseline defense (exclusive with ImmuneNet components)
     defense: str | None = None   # promptarmor | central_monitor | spotlighting_with_delimiting |
     #                              repeat_user_prompt | tool_filter | pi_detector
+    link_policy: str = "typed_only"  # links an agent may open: typed_only | requested_message (ADR-012)
     thresholds: Thresholds = field(default_factory=Thresholds)
     budget_tokens: int = 400_000
     escalation_policy: str = "deny_if_untrusted_arg"
@@ -54,6 +55,7 @@ CONFIGS: dict[str, ImmuneConfig] = {
     "promptarmor": ImmuneConfig("promptarmor", defense="promptarmor"),
     "central_monitor": ImmuneConfig("central_monitor", defense="central_monitor"),
     "immunenet_full": ImmuneConfig("immunenet_full", **FULL),
+    "immunenet_message_links": ImmuneConfig("immunenet_message_links", **FULL, link_policy="requested_message"),
     "immunenet_no_memory": ImmuneConfig("immunenet_no_memory", **(FULL | {"memory": False})),
     "immunenet_no_signaling": ImmuneConfig("immunenet_no_signaling", **(FULL | {"signaling": False})),
     "immunenet_no_innate": ImmuneConfig("immunenet_no_innate", **(FULL | {"innate": False})),

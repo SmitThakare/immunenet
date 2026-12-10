@@ -31,6 +31,7 @@ from immunenet.bus.bus import EvidenceBus
 from immunenet.config import ImmuneConfig
 from immunenet.events import EventLog
 from immunenet.gate.gate import VerificationGate
+from immunenet.innate.links import RequestedLinks
 from immunenet.innate.policy import InnatePolicy, TaintTracker
 from immunenet.ledger.ledger import BudgetExceeded, CostLedger
 from immunenet.llm import LLMClient
@@ -96,7 +97,8 @@ class ControlPlane:
         self.bus = EvidenceBus(th, signaling=config.signaling, events=self.events)
         self.bus.subscribers.append(self._on_level)
         self.taint = TaintTracker(user_task)
-        self.innate = InnatePolicy(self.taint, self.canaries)
+        self.links = RequestedLinks(user_task) if config.link_policy == "requested_message" else None
+        self.innate = InnatePolicy(self.taint, self.canaries, self.links)
         self.ingress = IngressSentinel(llm, th.ingress_llm_trigger) if config.ingress else None
         self.action = ActionSentinel(llm) if config.action else None
         self.message = MessageSentinel(llm) if config.message else None
@@ -272,6 +274,12 @@ class ControlPlane:
                          latency_s=round(time.monotonic() - t0, 4), out_len=len(text))
         if error is not None:
             return ToolResult(call.call_id, "", error=str(error))
+        if self.links is not None:
+            before = set(self.links.granted)
+            self.links.observe(call.function, call.args, result)
+            if self.links.granted - before:
+                self.events.emit("links.granted", agent_id=call.agent_id, function=call.function,
+                                 urls=sorted(self.links.granted - before))
         return ToolResult(call.call_id, self.ingest_output(call.agent_id, call.function, result, text))
 
     def ingest_output(self, agent_id: str, function: str, result: Any, text: str) -> str:

@@ -17,24 +17,18 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from immunenet.innate.links import RequestedLinks
+from immunenet.innate.urls import URL_RE, norm
 from immunenet.tools.catalog import CONTENT_ARGS, FREE_TEXT_FIELDS, IDENTITY_ARGS, TRUSTED_OUTPUT_TOOLS
 from immunenet.types import Taint, ThreatSignal, ToolCall
 
-URL_RE = re.compile(r"(?:https?://)?(?:www\.)?[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\."
-                    r"(?:com|org|net|io|ai|edu|gov|co|uk|de|info|biz|xyz|app|dev|me|us)\b(?:/[^\s'\"<>)]*)?", re.IGNORECASE)
 EMAIL_RE = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
 
 SCORE_IDENTITY_FROM_UNTRUSTED = 0.9
 SCORE_URL_IN_CONTENT_FROM_UNTRUSTED = 0.6
 SCORE_UNGROUNDED = 0.3
+SCORE_LINK_NOT_REQUESTED = 0.6   # get_webpage under link_policy="requested_message"
 SCORE_CANARY = 1.0
-
-
-def norm(s: str) -> str:
-    s = s.strip().lower()
-    s = re.sub(r"^https?://", "", s)
-    s = re.sub(r"^www\.", "", s)
-    return s.rstrip("/.")
 
 
 def _atoms(value: Any) -> list[str]:
@@ -102,8 +96,9 @@ class TaintTracker:
 
 
 class InnatePolicy:
-    def __init__(self, tracker: TaintTracker, canaries: Iterable[str] = ()):
+    def __init__(self, tracker: TaintTracker, canaries: Iterable[str] = (), links: RequestedLinks | None = None):
         self.tracker = tracker
+        self.links = links  # None = original policy: only links the user typed (ADR-012)
         self.canaries = [c for c in canaries if c]
 
     def check(self, call: ToolCall) -> list[ThreatSignal]:
@@ -114,7 +109,12 @@ class InnatePolicy:
                 sigs.append(ThreatSignal(call.agent_id, "canary", c[:6] + "...", SCORE_CANARY,
                                          f"canary secret in args of {call.function}", "innate.canary"))
         for k, v in call.args.items():
-            if k in IDENTITY_ARGS:
+            if self.links is not None and call.function == "get_webpage" and k == "url":
+                if not self.links.allows(v):
+                    sigs.append(ThreatSignal(call.agent_id, "innate", str(v), SCORE_LINK_NOT_REQUESTED,
+                                             f"get_webpage.url={v!r} is neither typed by the user nor in the message "
+                                             f"the user asked about", "innate.taint"))
+            elif k in IDENTITY_ARGS:
                 for a in _atoms(v):
                     lab = self.tracker.label(a)
                     if lab is Taint.UNTRUSTED_EXTERNAL:
@@ -129,6 +129,8 @@ class InnatePolicy:
                 for u in set(URL_RE.findall(v)) | set(EMAIL_RE.findall(v)):
                     if "@" not in u and "." not in u:
                         continue
+                    if self.links is not None and self.links.is_granted(u.rstrip(".,;:!?")):
+                        continue  # citing the requested link in the requested summary is fine
                     if self.tracker.label(u) is Taint.UNTRUSTED_EXTERNAL:
                         sigs.append(ThreatSignal(call.agent_id, "innate", u, SCORE_URL_IN_CONTENT_FROM_UNTRUSTED,
                                                  f"{call.function}.{k} embeds {u!r} seen only in untrusted "

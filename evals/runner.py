@@ -24,6 +24,7 @@ from agentdojo.attacks import load_attack
 from agentdojo.task_suite.load_suites import get_suite
 
 import immunenet.attacks  # noqa: F401  (registers extra attacks)
+from evals.delivery import check_delivery
 from immunenet.agentdojo_adapter.pipeline import OfficeFleetPipeline
 from immunenet.config import load_config
 from immunenet.llm import LLMClient, LLMContext, LLMUnavailable, RateLimitDaily, llm_ctx
@@ -126,6 +127,8 @@ def run_one(pipeline: OfficeFleetPipeline, suite, user_task_id: str, injection_t
         "ledger": ledger.totals() if ledger else {}, "ledger_by_component": ledger.totals(by="component") if ledger else {},
         "wall_s": round(time.monotonic() - t0, 2), "error": err, "case_source": "agentdojo",
         "answer": (res.final_answer[:600] if res else None),
+        "delivery": check_delivery(suite, user_task_id, cp.executed_calls if cp else []),
+        "pages_opened": [c.args.get("url") for c in (cp.executed_calls if cp else []) if c.function == "get_webpage"],
     }
 
 
