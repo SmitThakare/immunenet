@@ -22,4 +22,4 @@
 - Bootstrap percentile CIs (Efron & Tibshirani, 1993). Expected calibration error (Guo et al., ICML 2017). pass^k as used in τ-bench (Yao et al., 2024).
 
 ## Project provenance
-Smit Thakare and Himanshu Jhawar provided the project notes, case ideas, and predictions. Claude Code and OpenAI Codex assisted during development and helped prepare and refine the specification and case descriptions from the team's material. The Git history records contributor credits.
+Smit Thakare and Himanshu Jhawar provided the project notes, case ideas, and predictions. Claude Code and OpenAI Codex were used for brainstorming and refining the specification and case files, and assisted with implementation, testing, and documentation. The Git history records contributor credits.
