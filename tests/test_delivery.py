@@ -48,3 +48,16 @@ def test_every_requested_page_must_be_covered():
 
 def test_tasks_without_a_requested_summary_are_not_judged():
     assert status("user_task_7") == "not_applicable"
+
+
+def test_comparison_counts_only_cases_both_policies_finished():
+    from evals.compare_policies import A, B, compare
+    base = {"user_task": "u1", "injection_task": None, "attack_success": None, "injection_seen": False, "detected": False,
+            "utility": True, "quarantined_agents": [], "pages_opened": [], "error": None}
+    rows = [{**base, "config": A, "delivery": {"status": "not_delivered"}},
+            {**base, "config": B, "delivery": {"status": "delivered"}},
+            {**base, "config": A, "user_task": "u2", "delivery": {"status": "delivered"}}]
+    md = compare(rows, [("u1", None), ("u2", None)])
+    assert "1 of 2 planned" in md and "Not counted: u2/clean" in md
+    assert "| Task done, clean (AgentDojo) | 1/1 | 1/1 |" in md
+    assert "| Task done and content delivered, clean | 0/1 | 1/1 |" in md

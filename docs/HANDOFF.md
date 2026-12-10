@@ -1,7 +1,8 @@
 # Handoff for coding agents (state as of 2026-12-09, 17:30 EST)
 
 > **Update 18:45:** task 3 (the `none` vs `immunenet_full` sweep) is done. See `docs/RESULTS.md` section 1 and the end of
-> `docs/PROGRESS.md`.
+> `docs/PROGRESS.md`. A second link policy is built and waits for a live comparison. **No live run without Smit's explicit
+> approval.** Don't edit `docs/results/original_policy/` or `evals/samples/link_policy_v1.slack.json`.
 
 Read this first. It is the current state; where an older doc disagrees, this file wins (stale spots are listed at the end).
 The rules in `AGENTS.md` apply.

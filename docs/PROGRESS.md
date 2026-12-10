@@ -29,5 +29,11 @@ Re-entry: read docs/PLAN.md, then this file, then docs/course/overnight_prompt.m
 - Second Groq key supported (`GROQ_API_KEY_2`, failover on the daily limit) and checked live: separate quota.
 - Done: end-to-end sweep, `none` vs `immunenet_full`, 16 pairs, 0 errors -> `docs/RESULTS.md` section 1. No live run in
   progress. Exposure bug fixed and ImmuneNet rows rerun (D13).
-- Waiting on a team decision: the rule that blocks every URL the user did not type. It affects pass^5, the demo and the
-  baseline comparison, so those wait for it.
+- Link policy decided (D14, ADR-012), built and tested offline. Fresh cases fixed in `13dd305`.
+- **Waiting for Smit's explicit approval before any live run.** Next, once approved, is the policy comparison:
+  ```
+  .venv/bin/python -m scripts.sweep --suite slack --pairs evals/samples/link_policy_v1.slack.json \
+      --configs immunenet_full,immunenet_message_links --out runs/linkpolicy_v1.jsonl --worker-token-cap 330000
+  .venv/bin/python -m evals.compare_policies runs/linkpolicy_v1.jsonl --out docs/results/LINK_POLICY_RESULTS.md
+  ```
+- pass^5, the demo and the baseline comparison come after that, with the chosen policy.

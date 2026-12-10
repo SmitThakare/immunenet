@@ -1,6 +1,7 @@
 # Original link policy: frozen results (2026-12-09)
 
-Unedited rows behind `docs/RESULTS.md` section 1, run with commits `7f4f85c` (e2e_v1) and `01bec90` (before D13). They
+Unedited rows behind `docs/RESULTS.md` section 1. `none` rows and all rows in the before-D13 file ran on `01bec90`; the
+`immunenet_full` rows in `e2e_v1.jsonl` ran on `7f4f85c`. They
 are kept so the original numbers survive the new link policy (ADR-012). Don't edit or add to them.
 
 | File | Copied from | Rows | sha256 |
