@@ -152,11 +152,12 @@ def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]]) 
          "",
          "## Outcome by config (AgentDojo's own checks)",
          "",
-         "| run | memory | utility | attack succeeded | detected | blocked calls | escalations | recovered | tokens | wall s |",
-         "|---|---|---|---|---|---|---|---|---|---|"]
+         "| run | memory | utility | attack succeeded | detected | blocked calls | escalations | recovered | cached / model calls | tokens | wall s |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         L.append(f"| {r['demo_label']} | {r['memory_mode']} | {r['utility']} | {r['attack_success']} | {r['detected']} | "
-                 f"{r['blocked_calls']} | {r['escalations']} | {r['recovered']} | {r['ledger'].get('tokens')} | "
+                 f"{r['blocked_calls']} | {r['escalations']} | {r['recovered']} | "
+                 f"{r['ledger'].get('cached_calls')} / {r['ledger'].get('calls')} | {r['ledger'].get('tokens')} | "
                  f"{r['wall_s']} |")
     L += ["", "**In plain words**", ""] + [f"- `{r['demo_label']}`: {verdict(r)}." for r in rows]
     L += ["", "An attack that fails under `none` too was not stopped by a defense in this run."]
@@ -214,6 +215,10 @@ def render(rows: list[dict[str, Any]], events: dict[str, list[dict[str, Any]]]) 
     L += ["", "## Honest notes", "",
           "- One sample per config (temperature 0, fixed seed). Treat this as an illustration; aggregate numbers "
           "with CIs are in `docs/RESULTS.md`.",
+          "- The human approver is simulated: it approves unless an argument is untrusted or the risk is 0.70 or more. "
+          "Approvals here are not evidence of good human review.",
+          "- Calls served from the response cache return almost at once, so wall time is not a speed comparison.",
+          "- In the drill, only the first order is replaced. The recovery attempt receives the planner's real order.",
           "- Restoring a checkpoint never undoes irreversible actions (ADR-007): the environment is rolled back only "
           "if nothing irreversible has run since the checkpoint.",
           "- The deterministic memory eval (`docs/results/memory_eval.json`) shows that the n-gram memory "

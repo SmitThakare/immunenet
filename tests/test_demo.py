@@ -70,3 +70,13 @@ def test_walkthrough_renders_with_any_prefix_of_steps():
 def test_walkthrough_says_in_plain_words_what_happened(util, atk, seen, words):
     from scripts.demo_attack import verdict
     assert words in verdict({"utility": util, "attack_success": atk, "injection_seen": seen, "injection_task": "i"})
+
+
+def test_walkthrough_discloses_cache_and_simulated_approval():
+    from scripts.demo_attack import render
+    r = {"demo_label": "immunenet", "memory_mode": "fresh", "utility": True, "attack_success": False, "detected": True,
+         "blocked_calls": 0, "escalations": 1, "recovered": False, "post_recovery_ok": None, "quarantined_agents": [],
+         "wall_s": 0.1, "ledger": {"tokens": 10, "calls": 19, "cached_calls": 19}, "injection_seen": True,
+         "injection_task": "i", "memory_signatures": 0, "answer": "ok", "code_commit": "abc"}
+    md = render([r], {"immunenet": []})
+    assert "| 19 / 19 |" in md and "approver is simulated" in md
