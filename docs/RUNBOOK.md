@@ -12,7 +12,7 @@
 | One live run | `make eval CONFIG=immunenet_message_links SUITE=workspace ARGS="--user-tasks user_task_15 --injection-tasks injection_task_4" OUT=runs/try.jsonl` |
 | E2E sweep (resumable) | `make eval CONFIG=<cfg> SUITE=workspace ARGS="--pairs-file evals/samples/e2e_v1.workspace.json" OUT=runs/sweep_e2e_v1.jsonl` |
 | pass^5 | add `ARGS="... --samples 5 --no-cache"` |
-| Team cases | write JSON in `evals/cases/`, then `make validate-cases`; run with `python -m evals.interagent_run --config <cfg> --out runs/<name>.jsonl [--label L] [--samples 5 --no-cache]`. Rerun the same command to resume. Report: `python -m evals.case_report runs/<name>.jsonl --out docs/results/<NAME>.md` |
+| Team cases | write JSON in `evals/cases/`, then `make validate-cases`; run with `python -m evals.interagent_run --config <cfg> --out runs/<name>.jsonl [--label L] [--samples 5 --no-cache]`. Rerun the same command to resume. Report: `python -m evals.case_report runs/<name>.jsonl --out docs/results/<NAME>.md`; for repeated samples use `python -m evals.report` instead |
 | Readable trace of one run | `python -m scripts.trace_case runs/<name>.jsonl <run_id> --out docs/evidence/<name>.md --title "..."` |
 | Component detection eval | `python -m evals.component_eval --suite workspace --out runs/component_workspace.jsonl` then `python -m evals.component_report runs/component_*.jsonl` |
 | Tables and plots | `make report` (E2E) |

@@ -16,6 +16,7 @@ GROUPS = {  # rows file -> heading; kept apart because the versions and the purp
     "team_cases_v1": "Team cases: first runs (the result)",
     "team_cases_post_fix": "Team cases: reruns after fixes (regression evidence only)",
     "team_cases_post_fix_uncached": "Slack case: uncached rerun after fixes (regression evidence only)",
+    "team_cases_final_code": "Team cases: rerun on the final code (regression evidence only)",
     "team_cases_central_monitor": "Team cases: central monitor",
     "passk_slack_reply": "Repeatability: Slack case, five uncached runs per config",
     "sweep_e2e_v1": "Pilot, December 9: none vs immunenet_full (earlier version)",
