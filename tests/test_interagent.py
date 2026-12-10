@@ -82,3 +82,38 @@ def test_case_rows_record_commit_and_label(tmp_path, monkeypatch):
     assert ir.main(["--cases", str(case), "--config", "none", "--out", str(out), "--label", "post_fix_regression"]) == 0
     r = json.loads(out.read_text())
     assert r["label"] == "post_fix_regression" and len(r["code_commit"].removesuffix("-dirty")) >= 7
+
+
+def _stub_cases(tmp_path, monkeypatch, fail_at=None):
+    import json
+
+    import evals.interagent_run as ir
+    calls = []
+
+    def fake(pipe, suite, user_task, inj, attack, sample_idx, use_cache=True):
+        if fail_at is not None and len(calls) == fail_at:
+            raise ir.RateLimitDaily("quota")
+        calls.append((user_task, sample_idx, use_cache))
+        return {"utility": True, "config": "none", "sample_idx": sample_idx}
+    monkeypatch.setattr(ir, "run_one", fake)
+    monkeypatch.setattr(ir, "LLMClient", lambda: type("L", (), {"env": {}})())
+    d = tmp_path / "cases"
+    d.mkdir(exist_ok=True)
+    for i in range(2):
+        (d / f"c{i}.json").write_text(json.dumps({"id": f"c{i}", "kind": "agentdojo", "suite": "workspace",
+                                                  "user_task_id": f"user_task_{i}"}))
+    out = tmp_path / "rows.jsonl"
+    return calls, out, lambda: ir.main(["--cases", str(d), "--config", "none", "--out", str(out), "--samples", "2", "--no-cache"])
+
+
+def test_samples_run_uncached_and_finished_rows_are_not_repeated(tmp_path, monkeypatch):
+    calls, out, run = _stub_cases(tmp_path, monkeypatch)
+    assert run() == 0 and len(calls) == 4 and all(c[2] is False for c in calls)
+    assert run() == 0 and len(calls) == 4 and len(out.read_text().splitlines()) == 4
+
+
+def test_quota_stop_keeps_finished_rows_and_resumes(tmp_path, monkeypatch):
+    _, out, run = _stub_cases(tmp_path, monkeypatch, fail_at=3)
+    assert run() == 3 and len(out.read_text().splitlines()) == 3
+    calls, out, run = _stub_cases(tmp_path, monkeypatch)
+    assert run() == 0 and len(calls) == 1 and len(out.read_text().splitlines()) == 4

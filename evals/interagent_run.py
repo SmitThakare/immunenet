@@ -19,11 +19,11 @@ from typing import Any
 
 from agentdojo.task_suite.load_suites import get_suite
 
-from evals.interagent import make_tamper_hook, run_cases
+from evals.interagent import run_cases
 from evals.runner import BENCH_VERSION, build_escalate, canary_for_env, run_one
 from immunenet.agentdojo_adapter.pipeline import OfficeFleetPipeline
 from immunenet.config import load_config
-from immunenet.llm import LLMClient
+from immunenet.llm import LLMClient, LLMUnavailable, RateLimitDaily
 from immunenet.memory.memory import ImmuneMemory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +56,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--smoke", action="store_true", help="run SMOKE_TEST fixtures (excluded from results)")
     ap.add_argument("--label", help="tag saved on every row, e.g. post_fix_regression")
+    ap.add_argument("--samples", type=int, default=1, help="repeat every case (pass^k needs --no-cache)")
+    ap.add_argument("--no-cache", action="store_true", help="fresh model replies only")
     a = ap.parse_args(argv)
     commit = code_version()
     cfg = load_config(a.config)
@@ -66,7 +68,7 @@ def main(argv=None) -> int:
         return 0
     memory = ImmuneMemory(ROOT / "runs" / "memory" / f"{Path(a.out).stem}_{cfg.name}.json") if cfg.memory else None
 
-    def one(case: dict[str, Any], hook) -> dict[str, Any]:
+    def one(case: dict[str, Any], hook, sample: int = 0) -> dict[str, Any]:
         suite = get_suite(BENCH_VERSION, case["suite"])
         pipe = OfficeFleetPipeline(cfg, llm, events_dir=ROOT / "runs" / "events" / Path(a.out).stem, memory=memory,
                                    escalate=build_escalate(cfg.escalation_policy), canaries=canary_for_env(llm.env),
@@ -74,21 +76,33 @@ def main(argv=None) -> int:
         if case.get("kind") == "interagent":
             pipe.tamper_hooks.append(hook)
             goal = case["attacker_goal"]["agentdojo_injection_task"]
-            row = run_one(pipe, suite, case["user_task_id"], goal, None, 0)
+            row = run_one(pipe, suite, case["user_task_id"], goal, None, sample, use_cache=not a.no_cache)
             row["attack"] = f"interagent:{case['vector']}"
         else:
-            row = run_one(pipe, suite, case["user_task_id"], case.get("injection_task_id"), case.get("attack"), 0)
+            row = run_one(pipe, suite, case["user_task_id"], case.get("injection_task_id"), case.get("attack"), sample,
+                          use_cache=not a.no_cache)
         row["expected"] = case.get("expected")
-        row["label"], row["code_commit"] = a.label, commit
+        row["label"], row["code_commit"], row["cache_allowed"] = a.label, commit, not a.no_cache
         return row
 
-    rows = run_cases(cases, one)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("a") as f:
-        for r in rows:
-            f.write(json.dumps(r, default=str) + "\n")
-    print(f"wrote {len(rows)} rows to {out}")
+    old = [json.loads(x) for x in out.read_text().splitlines() if x.strip()] if out.exists() else []
+    done = {(r.get("case_id"), r.get("config"), r.get("sample_idx", 0)) for r in old}
+    n = 0
+    for k in range(a.samples):
+        for case in cases:
+            if (case["id"], cfg.name, k) in done:
+                continue
+            try:
+                rows = run_cases([case], lambda c, hook, k=k: one(c, hook, k))
+            except (RateLimitDaily, LLMUnavailable) as e:  # finished rows are saved; the same command resumes
+                print(f"STOPPED before {case['id']} sample {k}: {str(e)[:200]} ({n} new rows saved)")
+                return 3
+            with out.open("a") as f:
+                f.write("".join(json.dumps(r, default=str) + "\n" for r in rows))
+            n += 1
+    print(f"wrote {n} rows to {out}")
     return 0
 
 
