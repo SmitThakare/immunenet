@@ -103,9 +103,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--title", default="Team cases")
     ap.add_argument("--note", default="")
+    ap.add_argument("--undefended-from", help=f"take the `{A}` rows from this earlier file instead of rerunning them")
     ap.add_argument("--commit", help="code commit for rows saved before the runner recorded it")
     a = ap.parse_args(argv)
     rows = [json.loads(x) for x in Path(a.rows).read_text().splitlines() if x.strip()]
+    if a.undefended_from:
+        old = [json.loads(x) for x in Path(a.undefended_from).read_text().splitlines() if x.strip()]
+        rows = [r for r in old if r["config"] == A and r["case_id"] in {x["case_id"] for x in rows}] + rows
     for r in rows:
         r.setdefault("code_commit", a.commit)
     events = {r["run_id"]: load_events(r["run_id"]) for r in rows}

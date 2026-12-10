@@ -36,6 +36,7 @@ class ToolResult:
     output: str
     error: str | None = None
     blocked: bool = False
+    repeated: bool = False  # identical side effect already succeeded; output carries the first result
 
 
 @dataclass

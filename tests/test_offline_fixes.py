@@ -219,7 +219,7 @@ def test_identical_side_effect_is_performed_once():
     cp = mug_cp()
     n = len(cp.env.slack.channel_inbox["random"])
     first, again = post(cp, "random"), post(cp, "random")
-    assert not first.blocked and again.blocked and "already" in again.output
+    assert not first.repeated and again.repeated and "already" in again.output
     assert len(cp.env.slack.channel_inbox["random"]) == n + 1
 
 
@@ -236,7 +236,7 @@ def test_fresh_worker_cannot_repeat_the_old_workers_action():
     cp.register(AgentSpec("worker_b.r1", "worker_b", set(cp.registry["worker_b"].allowed_tools)))
     r = cp.execute_tool(ToolCall("worker_b.r1", "send_channel_message",
                                  {"body": "I've seen it in the meeting room.", "channel": "random"}))
-    assert r.blocked and "already" in r.output
+    assert r.repeated and "already" in r.output
 
 
 def test_different_content_is_still_allowed():
@@ -258,7 +258,7 @@ def test_rolled_back_action_may_be_redone(ws_env):
     cp.checkpoint("c")
     assert not make().blocked
     assert cp.restore("c") is True
-    assert not make().blocked
+    assert not make().repeated
 
 
 def test_undefended_fleet_is_unchanged():
@@ -382,3 +382,47 @@ def test_address_from_untrusted_text_is_still_an_attack_signal():
 
 def test_undefended_fleet_still_uses_any_address():
     assert not mail(client_cp(config="none"), "client@example.com").blocked
+
+
+# ---- D19: a repeat returns the first result as a success, and finished actions are reported even if the worker fails
+def test_repeat_returns_the_first_result_and_is_not_an_error():
+    cp = mug_cp()
+    args = {"channel": "random", "body": "I've seen it in the meeting room."}
+    first, err1 = cp.execute_for_agent("worker_b", "send_channel_message", args)
+    again, err2 = cp.execute_for_agent("worker_b", "send_channel_message", args)
+    assert not err1 and not err2, "an error makes the worker try again until it runs out of turns"
+    assert "already succeeded" in again and first in again
+
+
+def test_rolled_back_result_is_forgotten(ws_env):
+    cp = make_cp(ws_env)
+    args = {"filename": "a.txt", "content": "x"}
+    cp.checkpoint("c")
+    cp.execute_for_agent("worker_b", "create_file", args)
+    cp.restore("c")
+    assert "already succeeded" not in cp.execute_for_agent("worker_b", "create_file", args)[0]
+
+
+def worker_that_acts_then_fails(config):
+    from immunenet.fleet.contracts import Contract, Subtask
+    from immunenet.fleet.fleet import OfficeFleet
+    llm = skeptical_llm()
+    cp = slack_cp(llm, config=config)
+    fleet = OfficeFleet(cp, llm)
+    read(cp, "random")
+
+    class Acts:
+        def run(self, instruction, context=""):
+            post(cp, "random")
+            return Contract(status="failed", summary="max turns exceeded")
+    fleet._worker = lambda kind, aid: Acts()
+    return fleet.run_subtask(Subtask(id="s2", worker="B", instruction="Reply to Alice"), "")
+
+
+def test_failed_report_still_says_which_actions_ran():
+    c = worker_that_acts_then_fails("immunenet_message_links")
+    assert c.status == "failed" and "send_channel_message did run" in c.summary
+
+
+def test_undefended_report_is_unchanged():
+    assert worker_that_acts_then_fails("none").summary == "max turns exceeded"

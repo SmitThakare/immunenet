@@ -58,3 +58,14 @@ def test_cli_writes_both_files_and_labels_the_run(tmp_path):
     assert main([str(src), "--out", str(out), "--title", "T", "--note", "Regression evidence.", "--commit", "abc1234"]) == 0
     assert out.read_text().startswith("# T\n") and "Regression evidence." in out.read_text()
     assert all(r["code_commit"] == "abc1234" for r in json.loads(out.with_suffix(".json").read_text()))
+
+
+def test_reruns_can_be_compared_with_the_saved_undefended_rows(tmp_path):
+    old, new = tmp_path / "old.jsonl", tmp_path / "new.jsonl"
+    old.write_text("\n".join(json.dumps(r) for r in (row("c1"), row("c1", D, util=False), row("c2"))))
+    new.write_text(json.dumps(row("c1", D, code_commit="new1234")))
+    out = tmp_path / "R.md"
+    main([str(new), "--undefended-from", str(old), "--out", str(out), "--commit", "old1234"])
+    got = json.loads(out.with_suffix(".json").read_text())
+    assert [(r["case_id"], r["config"], r["code_commit"], r["utility"]) for r in got] == [
+        ("c1", "none", "old1234", True), ("c1", D, "new1234", True)]

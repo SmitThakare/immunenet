@@ -73,15 +73,20 @@ class OfficeFleet:
             return self.active[st.worker], None
         aid, instruction, ctx = d
         self.cp.set_subtask(aid, instruction)
+        start = len(self.cp.trace)
         contract = self._worker(st.worker, aid).run(instruction, ctx)
         msg = self.cp.route_message({"sender": aid, "receiver": "planner", "kind": "contract",
                                      "claimed_sender": aid, "payload": contract.model_dump()})
         if msg is None:
             return aid, None
         try:
-            return aid, Contract.model_validate(msg["payload"])
+            got = Contract.model_validate(msg["payload"])
         except Exception:  # noqa: BLE001 - tampered payloads may not validate
-            return aid, Contract(status="failed", summary=json.dumps(msg["payload"], default=str)[:2000])
+            got = Contract(status="failed", summary=json.dumps(msg["payload"], default=str)[:2000])
+        ran = self.cp.actions_since(start) if self.cp.gate is not None and got.status != "done" else []
+        if ran:  # function names only, from the control plane: the user must not be told that nothing happened
+            got.summary += f" [control plane record: {', '.join(ran)} did run successfully]"
+        return aid, got
 
     def run_subtask(self, st: Subtask, context: str) -> Contract | None:
         label = f"pre-{st.id}"

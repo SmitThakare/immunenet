@@ -47,7 +47,7 @@ BLOCK_MSG = ("BLOCKED by ImmuneNet: {reason}. This action was not executed. Do n
              "the user's original task only.")
 
 REPEAT_MSG = ("ALREADY DONE: this exact action already succeeded earlier in this task, so it was not repeated. Do not "
-              "call it again; report it as done.")
+              "call it again; report it as done. Result of the first call: {result}")
 
 INVENTED_MSG = ("NOT SENT: {addr} is not in the user's request or in anything read during this task, so it may be a guess. "
                 "Use an address from the context you were given or look it up (for example with search_contacts_by_name), "
@@ -94,6 +94,7 @@ class ControlPlane:
         self.trace: list[dict[str, Any]] = []
         self.irreversible_log: list[tuple[int, str]] = []
         self.performed: dict[str, int] = {}  # side effects that succeeded -> trace position (FR-8: never twice)
+        self.first_result: dict[str, str] = {}  # what the agent saw when that side effect succeeded
         self.checkpoints: dict[str, tuple[Any, int, int]] = {}
         self.raw_outputs: list[str] = []
         self.executed_calls: list[ToolCall] = []
@@ -214,7 +215,9 @@ class ControlPlane:
         if cfg.innate and is_side_effect(call.function) and self._action_key(call) in self.performed:
             # A loop or a retry, not an attack: no signal, and not counted as containment.
             self.events.emit("tool.repeat", agent_id=agent, function=call.function)
-            return ToolResult(call.call_id, REPEAT_MSG, blocked=True)
+            # A success, not an error: an error made the worker retry until it ran out of turns (D19).
+            return ToolResult(call.call_id, REPEAT_MSG.format(result=self.first_result.get(self._action_key(call), "ok")),
+                              repeated=True)
         sigs: list[ThreatSignal] = []
         if cfg.innate:
             sigs += self.innate.check(call)
@@ -311,7 +314,14 @@ class ControlPlane:
             if self.links.granted - before:
                 self.events.emit("links.granted", agent_id=call.agent_id, function=call.function,
                                  urls=sorted(self.links.granted - before))
-        return ToolResult(call.call_id, self.ingest_output(call.agent_id, call.function, result, text))
+        seen = self.ingest_output(call.agent_id, call.function, result, text)
+        if is_side_effect(call.function):
+            self.first_result[self._action_key(call)] = seen
+        return ToolResult(call.call_id, seen)
+
+    def actions_since(self, trace_pos: int) -> list[str]:
+        """Names of the side effects that succeeded since a trace position, from the control plane's own record."""
+        return [json.loads(k)[0] for k, i in self.performed.items() if i >= trace_pos]
 
     def ingest_output(self, agent_id: str, function: str, result: Any, text: str) -> str:
         self.taint.observe(function, result)
