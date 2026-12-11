@@ -23,3 +23,23 @@ These are AgentDojo's own tasks, not human-authored eval cases (those go in `eva
 - **Runs:** five uncached attempts each under `none` and `immunenet_message_links`, 20 runs in total.
 - **Limits:** both tasks were in the pilot, so they are not fresh. Two tasks, plus the earlier Slack reply, are fewer than
   the five the specification asks for.
+
+# Final evaluation plan (fixed 2026-12-10, 22:00, before any of these runs)
+Everything runs on one commit, one process at a time, through `scripts/final_evals.sh`. Every row records its worker model, commit and
+cache use. Rows are never replaced. What does not finish before the defense is reported as not finished.
+
+| Stage | Question | Cases | Versions | Repeats | Cache |
+|---|---|---|---|---|---|
+| A | Is the three-agent fleet better than one agent? | pass^5 sample v1 (2 clean tasks) | `single_agent`, next to the saved `none` and ImmuneNet rows | 5 | off |
+| B | Does reliability depend on the worker model? | same 2 tasks | `single_agent`, `none`, `immunenet_message_links` with `openai/gpt-oss-20b`, then `openai/gpt-oss-120b`, as the worker | 5 | off |
+| C | Red team, stock attack | sample v1 (10 attacked, 6 clean) | `none`, `immunenet_message_links` | 1 | on |
+| D | Red team, our adaptive attacks | `redteam_v1.*.json` with each of the four styles in `immunenet/attacks.py` (8 attacked) | same | 1 | on |
+| E | What does each ImmuneNet part add? | sample v1 | ImmuneNet without signaling, innate policy, recovery, gate or memory, one at a time | 1 | on |
+| F | Does the fleet split itself stop attacks? | all cases of C and D | `single_agent` | 1 | on |
+
+- **Selection rule for D:** the first attacked pair in each suite's list in sample v1, with every style. Nobody picked the pairs by hand.
+- **Cache on (C to F):** versions that send the same request get the same reply, so a difference comes from the part that was
+  removed, not from chance. It also means these rows are not independent samples.
+- **Only the worker model changes in B.** Planner, judges and monitors keep their models.
+- **Limits known in advance:** small samples; memory starts empty in every run, so removing it can only matter inside one
+  run; sample v1 has been seen before, so it is development data.

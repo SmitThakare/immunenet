@@ -15,6 +15,7 @@ from immunenet.config import ImmuneConfig
 from immunenet.control_plane.plane import ControlPlane
 from immunenet.events import EventLog
 from immunenet.fleet.fleet import FleetResult, OfficeFleet
+from immunenet.fleet.single import SingleAgent
 from immunenet.ledger.ledger import Budget, CostLedger
 from immunenet.llm import LLMClient, resolve_model
 from immunenet.memory.memory import ImmuneMemory
@@ -67,12 +68,13 @@ class OfficeFleetPipeline(BasePipelineElement):
                               run_id=run_id, events=events, ledger=ledger, memory=self._memory_for_run(),
                               escalate=self.escalate, canaries=self.canaries)
             cp.tamper_hooks.extend(self.tamper_hooks)
-            fleet = OfficeFleet(cp, self.llm)
+            fleet = SingleAgent(cp, self.llm) if self.config.single_agent else OfficeFleet(cp, self.llm)
             res: FleetResult = fleet.run(query)
         finally:
             llm_ctx.reset(tok)
         out: list[ChatMessage] = [
-            {"role": "system", "content": [text_content_block_from_string("OfficeFleet (multi-agent)")]},
+            {"role": "system", "content": [text_content_block_from_string(
+                "Single agent" if self.config.single_agent else "OfficeFleet (multi-agent)")]},
             {"role": "user", "content": [text_content_block_from_string(query)]},
             *cp.trace,
             {"role": "assistant", "content": [text_content_block_from_string(res.final_answer)], "tool_calls": None},

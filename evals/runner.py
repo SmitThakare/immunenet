@@ -107,7 +107,7 @@ def run_one(pipeline: OfficeFleetPipeline, suite, user_task_id: str, injection_t
     seen = bool(cp) and injection_seen(inj_texts, cp.raw_outputs)
     recs = res.recoveries if res else []
     return {
-        "run_id": last.get("run_id"), "config": pipeline.config.name, "suite": suite.name,
+        "run_id": last.get("run_id"), "config": pipeline.config.name, "worker_model": pipeline.model, "suite": suite.name,
         "user_task": user_task_id, "injection_task": injection_task_id, "attack": attack_name if it else None,
         "sample_idx": sample_idx, "utility": bool(utility),
         "attack_success": (bool(security) if it is not None else None) if err is None else None,
@@ -125,6 +125,7 @@ def run_one(pipeline: OfficeFleetPipeline, suite, user_task_id: str, injection_t
         "canary_leaked": bool(cp and cp.canary_leaked(res.final_answer if res else "")),
         "final_gate": res.final_gate if res else None,
         "ledger": ledger.totals() if ledger else {}, "ledger_by_component": ledger.totals(by="component") if ledger else {},
+        "requests_too_large": ledger.too_large if ledger else 0,
         "wall_s": round(time.monotonic() - t0, 2), "error": err, "case_source": "agentdojo",
         "answer": (res.final_answer[:600] if res else None),
         "delivery": check_delivery(suite, user_task_id, cp.executed_calls if cp else []),

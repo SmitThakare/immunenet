@@ -272,6 +272,10 @@ class LLMClient:
                 msg = str((data.get("error") or {}).get("message", "") if isinstance(data, dict) else "")[:200]
                 raise LLMUnavailable(f"{names[idx] if names else provider} rejected for {body['model']} "
                                      f"(HTTP {resp.status_code}): {msg}")
+            if resp.status_code == 413:
+                log.warning("%s: request refused for size (about %d tokens)", body["model"], estimate_tokens(body))
+                if ctx.ledger is not None:
+                    ctx.ledger.too_large += 1
             if resp.status_code >= 400:
                 # e.g. Groq tool_use_failed: surface as error result, do not cache.
                 return {"_error": data, "_status": resp.status_code}, latency, wait_total, False

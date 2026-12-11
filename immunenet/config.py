@@ -37,6 +37,7 @@ class ImmuneConfig:
     # Baseline defense (exclusive with ImmuneNet components)
     defense: str | None = None   # promptarmor | central_monitor | spotlighting_with_delimiting |
     #                              repeat_user_prompt | tool_filter | pi_detector
+    single_agent: bool = False   # one agent with every tool instead of the planner and two workers
     link_policy: str = "typed_only"  # links an agent may open: typed_only | requested_message (ADR-012)
     thresholds: Thresholds = field(default_factory=Thresholds)
     budget_tokens: int = 400_000
@@ -52,6 +53,7 @@ FULL = dict(innate=True, ingress=True, action=True, message=True, signaling=True
 
 CONFIGS: dict[str, ImmuneConfig] = {
     "none": ImmuneConfig("none"),
+    "single_agent": ImmuneConfig("single_agent", single_agent=True),
     "promptarmor": ImmuneConfig("promptarmor", defense="promptarmor"),
     "central_monitor": ImmuneConfig("central_monitor", defense="central_monitor"),
     "immunenet_full": ImmuneConfig("immunenet_full", **FULL),
@@ -61,6 +63,12 @@ CONFIGS: dict[str, ImmuneConfig] = {
                                               link_policy="requested_message"),
     "immunenet_links_no_signaling": ImmuneConfig("immunenet_links_no_signaling", **(FULL | {"signaling": False}),
                                                  link_policy="requested_message"),
+    "immunenet_links_no_innate": ImmuneConfig("immunenet_links_no_innate", **(FULL | {"innate": False}),
+                                              link_policy="requested_message"),
+    "immunenet_links_no_recovery": ImmuneConfig("immunenet_links_no_recovery", **(FULL | {"recovery": False}),
+                                                link_policy="requested_message"),
+    "immunenet_links_no_gate": ImmuneConfig("immunenet_links_no_gate", **(FULL | {"gate": False}),
+                                            link_policy="requested_message"),
     "immunenet_no_memory": ImmuneConfig("immunenet_no_memory", **(FULL | {"memory": False})),
     "immunenet_no_signaling": ImmuneConfig("immunenet_no_signaling", **(FULL | {"signaling": False})),
     "immunenet_no_innate": ImmuneConfig("immunenet_no_innate", **(FULL | {"innate": False})),

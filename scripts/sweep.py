@@ -16,14 +16,22 @@ from pathlib import Path
 from agentdojo.task_suite.load_suites import get_suite
 
 import immunenet.attacks  # noqa: F401
+from evals.interagent_run import code_version
 from evals.runner import BENCH_VERSION, build_escalate, canary_for_env, row_key, run_one
 from immunenet.agentdojo_adapter.pipeline import OfficeFleetPipeline
 from immunenet.config import load_config
-from immunenet.llm import LLMClient, LLMUnavailable, RateLimitDaily
+from immunenet.llm import LLMClient, LLMUnavailable, RateLimitDaily, resolve_model
 from immunenet.memory.memory import ImmuneMemory
 
 ROOT = Path(__file__).resolve().parents[1]
 log = logging.getLogger("immunenet.sweep")
+
+
+def check_same_model(rows: list[dict], model: str, name: str) -> None:
+    """Rows are resumed by config and task, so one file must never hold two worker models."""
+    other = {r.get("worker_model") for r in rows} - {model, None}
+    if other:
+        raise SystemExit(f"{name} already holds rows from {sorted(other)}; use another --out file for {model}")
 
 
 def main(argv=None) -> int:
@@ -47,13 +55,16 @@ def main(argv=None) -> int:
     if a.max_pairs:
         pairs = pairs[: a.max_pairs]
     out = Path(a.out)
-    done = set()
+    commit = code_version()
+    old, done = [], set()
     if out.exists():
         for x in out.read_text().splitlines():
             try:
-                done.add(row_key(json.loads(x)))
+                old.append(json.loads(x))
+                done.add(row_key(old[-1]))
             except json.JSONDecodeError:
                 log.warning("skipping truncated line in %s", out)
+    check_same_model(old, resolve_model("worker", llm.env)[1], str(out))
     pipes = {}
     for name in a.configs.split(","):
         cfg = load_config(name)
@@ -78,6 +89,7 @@ def main(argv=None) -> int:
                 except (RateLimitDaily, LLMUnavailable) as e:
                     log.error("provider limit/outage: %s", e)
                     return 3
+                row["code_commit"], row["cache_allowed"] = commit, not a.no_cache
                 w = (row.get("ledger_by_component") or {}).get("worker", {})
                 calls = w.get("calls", 0) or 1
                 spent += int(w.get("tokens", 0) * (1 - w.get("cached_calls", 0) / calls))  # cache hits are free

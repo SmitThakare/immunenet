@@ -63,6 +63,7 @@ class CostLedger:
     config: str = ""
     budget: Budget = field(default_factory=Budget)
     entries: list[LedgerEntry] = field(default_factory=list)
+    too_large: int = 0  # requests the provider refused because they exceed its per-minute token limit (HTTP 413)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def record(self, *, agent_id: str, component: str, model: str, prompt_tokens: int,
