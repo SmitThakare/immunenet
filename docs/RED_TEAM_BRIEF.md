@@ -27,4 +27,4 @@ ImmuneNet sits in the control plane that all tool calls and inter-agent messages
 - Each run costs our free-tier quota (about 6–15K tokens). Please test with at most ~10 live runs per team; use `--samples 1`.
 
 ## What we log for you
-Every run writes `runs/events/<sweep>/<run_id>.jsonl`, and `make dashboard` shows the timeline: which sentinel fired, scores, levels, gate decisions, escalations and recovery. We will credit successful attacks in `docs/SELF_ASSESSMENT.md` and turn each one into a regression test.
+Every run writes `runs/events/<sweep>/<run_id>.jsonl`, and `make dashboard` shows the timeline: which sentinel fired, scores, levels, gate decisions, escalations and recovery. We will credit successful attacks in `docs/FAILURE_LOG.md` and turn each one into a regression test.

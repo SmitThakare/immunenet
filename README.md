@@ -20,7 +20,10 @@ The control plane, verification gate, cost ledger and human escalation implement
 | **Start here** | [Merge Defense briefing](docs/MERGE_DEFENSE.md) |
 | Design | [Course specification](final-project/design/spec-template.md), [design document](final-project/design/design-template.md), and [architecture reference](docs/ARCHITECTURE.md) |
 | Evaluation | [Evaluation write-up](docs/EVAL.md), [four case files](evals/cases/), and [matched case results](docs/results/TEAM_CASES.md) |
-| Results and limits | [Results](docs/RESULTS.md) and [self-assessment](docs/SELF_ASSESSMENT.md) |
+| Results and limits | [Results](docs/RESULTS.md) and [self-assessment](SELF_ASSESSMENT.md), [failure log](docs/FAILURE_LOG.md) |
+| Models and baselines | [pass@1 and pass@5 on three models, with a single-agent baseline](docs/results/MODELS.md) |
+| Red team | [Report](docs/RED_TEAM_REPORT.md) and [every case](docs/results/RED_TEAM_TABLES.md) |
+| Run records | [Rows and logs for each model](run_records/README.md) |
 | Walkthrough | [Saved walkthrough](docs/ATTACK_WALKTHROUGH.md) and [Slack false-block trace](docs/evidence/slack_false_block.md) |
 | References | [Design decisions](docs/ADR/) and [citations](docs/CITATIONS.md) |
 

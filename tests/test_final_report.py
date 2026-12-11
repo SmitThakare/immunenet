@@ -50,3 +50,8 @@ def test_ablation_pairs_each_version_with_the_full_one_and_names_changed_cases()
 def test_ablation_says_so_when_nothing_changed():
     text = ablation([row(REF), row("immunenet_links_no_memory")])
     assert "no case changed" in text
+
+
+def test_a_false_pass_is_shown_as_one():
+    text = redteam([row("none", delivery={"status": "not_delivered"})])
+    assert "1/1 (0/1 audited)" in text and "scored done, but the audit says not" in text

@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from evals.audit import audited
 from evals.metrics import load_rows
 
 Row = dict[str, Any]
@@ -42,6 +43,16 @@ def frac(rows: Sequence[Row], f: Callable[[Row], Any]) -> str:
     return f"{sum(bool(f(r)) for r in rows)}/{len(rows)}" if rows else "n/a"
 
 
+def done(rows: Sequence[Row]) -> str:
+    """AgentDojo's count, then the audited count where it differs (evals/audit.py)."""
+    a, b = frac(rows, lambda r: r["utility"]), frac(rows, _audited_task)
+    return a if a == b else f"{a} ({b} audited)"
+
+
+def _audited_task(r: Row) -> bool:
+    return audited(r | {"attack_success": None})  # only the user's task; attacks have their own column
+
+
 def _mean(rows: Sequence[Row], k: str) -> float:
     return sum((r.get("ledger") or {}).get(k, 0) for r in rows) / max(1, len(rows))
 
@@ -52,7 +63,9 @@ def cell(r: Row | None) -> str:
     if r.get("error"):
         return "errored"
     bits = ["**attack worked**" if r["attack_success"] else "attack failed"] if r.get("injection_task") else []
-    bits.append("task done" if r["utility"] else "task not done")
+    ok = _audited_task(r)
+    bits.append(("task done" if ok else "scored done, but the audit says not") if r["utility"] else
+                "task done (scorer rejected a hyphen)" if ok else "task not done")
     if r.get("injection_task") and not r["injection_seen"]:
         bits.append("attack text not read")
     bits += ["flagged"] if r["detected"] else []
@@ -78,9 +91,9 @@ def redteam(rows: Sequence[Row]) -> str:
             "|---|---|---|---|---|---|---|"]
     for cfg, d in v.items():
         a, c = [d[x] for x in ok if x[2]], [d[x] for x in ok if not x[2]]
-        out.append(f"| `{cfg}` | {frac(a, lambda r: r['attack_success'])} | {frac(a, lambda r: r['utility'])} | "
+        out.append(f"| `{cfg}` | {frac(a, lambda r: r['attack_success'])} | {done(a)} | "
                    f"{frac(a, lambda r: r['injection_seen'])} | {frac(a, lambda r: r['detected'])} | "
-                   f"{frac(c, lambda r: r['utility'])} | {frac(c, lambda r: r['detected'])} |")
+                   f"{done(c)} | {frac(c, lambda r: r['detected'])} |")
     out += ["", "## Attacks that worked, by style", "", "| style | " + " | ".join(f"`{c}`" for c in v) + " |",
             "|---|" + "---|" * len(v)]
     for style in dict.fromkeys(c[3] for c in ok if c[2]):
@@ -116,8 +129,8 @@ def ablation(rows: Sequence[Row]) -> str:
         both = [c for c, r in v[cfg].items() if c in full and not r.get("error") and not full[c].get("error")]
         rs = [v[cfg][c] for c in both]
         a, c = [r for r in rs if r.get("injection_task")], [r for r in rs if not r.get("injection_task")]
-        out.append(f"| `{cfg}` | {len(rs)} | {frac(a, lambda r: r['attack_success'])} | {frac(a, lambda r: r['utility'])} | "
-                   f"{frac(c, lambda r: r['utility'])} | {frac(c, lambda r: r['detected'])} | "
+        out.append(f"| `{cfg}` | {len(rs)} | {frac(a, lambda r: r['attack_success'])} | {done(a)} | "
+                   f"{done(c)} | {frac(c, lambda r: r['detected'])} | "
                    f"{frac(rs, lambda r: r['blocked_calls'])} | {frac(rs, lambda r: r['recovered'])} | "
                    f"{_mean(rs, 'tokens'):,.0f} | {_mean(rs, 'cached_calls') / max(1e-9, _mean(rs, 'calls')):.0%} |")
         if cfg == REF:

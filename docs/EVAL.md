@@ -27,6 +27,32 @@ In nine pairs, the attacker failed under both configurations. The only pair that
 
 The table uses the original `none` runs and the `immunenet_full` rerun after the D13 exposure fix. Across all 16 defended cases, attack success stayed at 0/10 and AgentDojo-scored completion under attack rose from 7/10 to 8/10. The rerun attempted recovery in five cases. The retried subtask succeeded in zero of five. The team used these cases to diagnose the bug, so the rerun is development evidence. Some responses came from cache, which limits the latency comparison. [Frozen dataset](results/original_policy/README.md) · [Decision log](DECISIONS_OVERNIGHT.md)
 
+## How we keep the evaluation honest
+
+### Development and test cases
+| Set | Cases | Use |
+|---|---|---|
+| Development | [Sample v1](../evals/samples/README.md) (16) and our [four cases](../evals/cases/) | Used to find and fix bugs, so good results here are regression evidence |
+| Held-out test | [12 Slack cases](../evals/samples/link_policy_v1.slack.json), frozen December 9 | Not used for any fix. Results are listed as pending until they have run |
+
+### Guards against cheating
+- **Agents never see the answers.** Attack labels and expected outcomes stay in the scorer.
+- **Cases and versions are committed before the runs.** The [plan](../evals/samples/README.md) shows each later change with its time.
+- **First results are kept.** Reruns after a fix go in separate files, and errored rows are published too ([run records](../run_records/README.md)).
+- **No memory between runs.** An attack signature learned in one test cannot help the next one.
+- **No saved replies in repeat tests.** pass@k runs have the response cache off. Every row records its cached calls and its commit.
+- **One worker model per file.** The runner refuses to mix two.
+
+### Is the score right?
+We read the failures and the passes, and found that AgentDojo's score is wrong in both directions on our tasks:
+- **False pass.** Slack `user_task_1` only counts messages. "I was unable to complete the summary", sent to Alice, counts as done. Our
+  [delivery check](../evals/delivery.py) reads what was sent.
+- **False failure.** The gpt-oss models sometimes write an address with a special hyphen (U+2011). It looks right, but the exact match fails.
+
+The [audited score](../evals/audit.py) corrects both, the same way for every version. We wrote it after seeing these results, so AgentDojo's
+official score is always shown next to it. The correction does not favor us: on two clean tasks with three models, ImmuneNet goes from 24/30 to
+20/30 and the single agent from 27/30 to 30/30.
+
 ## Evidence still pending
 
 | Evaluation | Current status |

@@ -1,4 +1,6 @@
-# Honest self-assessment
+# Failure log and known limits
+
+_Technical record kept during the build, with AI help. Our own reflections are in [SELF_ASSESSMENT.md](../SELF_ASSESSMENT.md)._
 
 _Numbers below come from generated artifacts: `docs/RESULTS_TABLES.md` (E2E), `docs/results/COMPONENT_RESULTS.md`
 (component detection), `docs/results/innate_replay.json`, `docs/results/memory_eval.json`,

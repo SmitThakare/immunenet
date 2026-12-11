@@ -52,3 +52,6 @@ cache use. Rows are never replaced. What does not finish before the defense is r
 | H | Our own four cases on three worker models | `evals/cases/` | ImmuneNet, `single_agent`, `none` | 1 | on |
 
 G and H run before E and F, because the time may run out. No code or prompt changes after G has run. If one is needed, G stops being held out.
+
+**Order changed at 23:10 on December 10**, after A to C and part of D had finished: E now runs next, so the ablations are ready sooner.
+Cases and versions are unchanged.

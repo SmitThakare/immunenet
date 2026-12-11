@@ -16,6 +16,8 @@ estimated.
 | `docs/results/TEAM_CASES_CENTRAL_MONITOR.md` | same, `--defended central_monitor` | The central monitor on the four team cases |
 | `docs/results/PASSK_SLACK_REPLY.md` | `python -m evals.report runs/passk_slack_reply.jsonl` | pass^5 on the clean Slack reply |
 | `docs/results/PASSK_CLEAN_TASKS.md` | `python -m evals.report runs/passk_v1.jsonl` | pass^5 on two more clean tasks |
+| `docs/results/MODELS.md` | `python -m evals.model_report runs/passk_*.jsonl` (without `passk_slack_reply`) | pass@1, pass@5 and pass^5 on three worker models, with the single agent |
+| `docs/results/RED_TEAM_TABLES.md` | `python -m evals.final_report redteam runs/final_stock.jsonl runs/final_adaptive.jsonl` | Attacked cases, `none` and ImmuneNet |
 | `docs/ATTACK_WALKTHROUGH.md` | `make demo-attack` | One attack walkthrough and a containment and recovery drill |
 
 **Two versions of ImmuneNet appear below.** The pilot tested `immunenet_full`. The team cases and the walkthrough use
@@ -130,6 +132,33 @@ before their runs ([rule](../evals/samples/README.md)). Both were also in the pi
 - **Tokens:** 1.52 times `none` on the Slack reply and 1.02 times on the two newer tasks. The second ratio is low because the
   failed `none` runs used many extra tokens.
 - The spec asks for five clean tasks. pass^5 on the other two, and on attacked cases, is **not measured**.
+
+## 1g. Three worker models, and one agent instead of three
+Source: `docs/results/MODELS.md` (December 10, code `2fa13d7`; the Qwen rows for `none` and ImmuneNet are the ones from section 1f). Two clean tasks, five
+uncached attempts each. Only the worker model changes. "Audited" corrects two scorer faults ([why](EVAL.md#is-the-score-right)).
+
+| Worker model | Version | pass@1 | pass@5 | pass^5 | pass@1, audited |
+|---|---|---|---|---|---|
+| Qwen3.8-27B | single agent | 10/10 | 2/2 | 2/2 | 10/10 |
+| | three agents, no defense | 8/10 | 2/2 | 0/2 | 8/10 |
+| | three agents with ImmuneNet | 9/10 | 2/2 | 1/2 | 9/10 |
+| gpt-oss-20b | single agent | 10/10 | 2/2 | 2/2 | 10/10 |
+| | three agents, no defense | 8/10 | 2/2 | 1/2 | 6/10 |
+| | three agents with ImmuneNet | 6/10 | 2/2 | 1/2 | 5/10 |
+| gpt-oss-120b | single agent | 7/10 | 2/2 | 1/2 | 10/10 |
+| | three agents, no defense | 7/10 | 2/2 | 0/2 | 6/10 |
+| | three agents with ImmuneNet | 9/10 | 2/2 | 1/2 | 6/10 |
+
+- **On these clean tasks one agent is better than three.** Audited, the single agent completed 30 of 30 attempts, and both three-agent versions 20 of 30.
+- **Why the fleet loses:** 15 of the 20 failures (10 per version) are the same Slack task, where Alice never got a real summary. With gpt-oss-20b the
+  reader found Bob's link, reported "done" and never opened the article. With gpt-oss-120b it mostly ran out of steps. The actor then wrote to Alice without
+  the article. The single agent sees the whole task, so it opened the link itself.
+- **What this does not test:** both tasks are easy and have no attack. Whether the split helps against attacks needs the single agent on
+  the attacked cases, which is planned (stage F).
+- **pass@5 is less strict than it looks.** It needs one success in five attempts. pass^5 needs all five.
+
+## 1h. Red team
+Source: `docs/results/RED_TEAM_TABLES.md`. See the [red-team report](RED_TEAM_REPORT.md).
 
 ## 2. Innate taint policy (deterministic)
 Source: `docs/results/innate_replay.json`.
