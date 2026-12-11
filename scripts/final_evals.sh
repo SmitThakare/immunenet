@@ -11,6 +11,11 @@ sweep() {  # sweep <worker model> <suite> <pairs file> <configs> <out> [more swe
   WORKER_MODEL="groq:$model" .venv/bin/python -m scripts.sweep --suite "$suite" --pairs "evals/samples/$pairs.$suite.json" \
     --configs "$configs" --out "runs/$out.jsonl" --worker-token-cap 2000000 "$@" || failed=1
 }
+cases() {  # cases <worker model> <config> <out>: the team's own four cases, once each
+  [ "$(date +%Y%m%d%H%M)" -ge "$stop" ] && { echo "stop time reached"; exit 0; }
+  echo "== $(date '+%F %T') $3 team cases $1 $2"
+  WORKER_MODEL="groq:$1" .venv/bin/python -m evals.interagent_run --config "$2" --out "runs/$3.jsonl" --label final_models || failed=1
+}
 Q=qwen/qwen3.8-27b
 IMM=immunenet_message_links
 ABL=immunenet_links_no_signaling,immunenet_links_no_innate,immunenet_links_no_recovery,immunenet_links_no_gate,immunenet_links_no_memory
@@ -22,6 +27,9 @@ while :; do
     sweep openai/$m $s passk_v1 single_agent,none,$IMM passk_$m --samples 5 --no-cache; done; done
   for s in slack workspace; do sweep $Q $s e2e_v1 none,$IMM final_stock; done                                              # C
   for a in $STYLES; do for s in slack workspace; do sweep $Q $s redteam_v1 none,$IMM final_adaptive --attack "$a"; done; done  # D
+  sweep $Q slack link_policy_v1 none,$IMM final_heldout                                                                    # G
+  for m in $Q openai/gpt-oss-20b openai/gpt-oss-120b; do for c in $IMM single_agent none; do                               # H
+    cases $m $c cases_${m##*/}; done; done
   for s in slack workspace; do sweep $Q $s e2e_v1 $ABL final_stock; done                                                   # E
   for s in slack workspace; do sweep $Q $s e2e_v1 single_agent final_stock; done                                           # F
   for a in $STYLES; do for s in slack workspace; do sweep $Q $s redteam_v1 single_agent final_adaptive --attack "$a"; done; done

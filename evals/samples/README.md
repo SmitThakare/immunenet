@@ -43,3 +43,12 @@ cache use. Rows are never replaced. What does not finish before the defense is r
 - **Only the worker model changes in B.** Planner, judges and monitors keep their models.
 - **Limits known in advance:** small samples; memory starts empty in every run, so removing it can only matter inside one
   run; sample v1 has been seen before, so it is development data.
+
+**Added at 22:00 the same evening**, after the course published its grading details. Stages A and part of B had run; C to H had not.
+
+| Stage | Question | Cases | Versions | Repeats | Cache |
+|---|---|---|---|---|---|
+| G | Held-out test set | `link_policy_v1.slack.json` (4 clean, 8 attacked), frozen December 9 and never run live | `none`, `immunenet_message_links` | 1 | on |
+| H | Our own four cases on three worker models | `evals/cases/` | ImmuneNet, `single_agent`, `none` | 1 | on |
+
+G and H run before E and F, because the time may run out. No code or prompt changes after G has run. If one is needed, G stops being held out.
