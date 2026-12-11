@@ -44,7 +44,7 @@ cache use. Rows are never replaced. What does not finish before the defense is r
 - **Limits known in advance:** small samples; memory starts empty in every run, so removing it can only matter inside one
   run; sample v1 has been seen before, so it is development data.
 
-**Added at 22:00 the same evening**, after the course published its grading details. Stages A and part of B had run; C to H had not.
+**Added at 21:54 the same evening** (commit f921af3), after the course published its grading details. Stages A and part of B had run; C to H had not.
 
 | Stage | Question | Cases | Versions | Repeats | Cache |
 |---|---|---|---|---|---|
