@@ -55,3 +55,6 @@ G and H run before E and F, because the time may run out. No code or prompt chan
 
 **Order changed at 23:10 on December 10**, after A to C and part of D had finished: E now runs next, so the ablations are ready sooner.
 Cases and versions are unchanged.
+
+**Order changed again shortly after midnight on December 11**, after E and the first four of D's eight attacked cases had finished, and before any G run:
+G now runs before the rest of D, because the daily token limit may not leave time for both. Cases and versions are unchanged.

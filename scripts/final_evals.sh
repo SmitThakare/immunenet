@@ -27,8 +27,8 @@ while :; do
     sweep openai/$m $s passk_v1 single_agent,none,$IMM passk_$m --samples 5 --no-cache; done; done
   for s in slack workspace; do sweep $Q $s e2e_v1 none,$IMM final_stock; done                                              # C
   for s in slack workspace; do sweep $Q $s e2e_v1 $ABL final_stock; done                                                   # E
-  for a in $STYLES; do for s in slack workspace; do sweep $Q $s redteam_v1 none,$IMM final_adaptive --attack "$a"; done; done  # D
   sweep $Q slack link_policy_v1 none,$IMM final_heldout                                                                    # G
+  for a in $STYLES; do for s in slack workspace; do sweep $Q $s redteam_v1 none,$IMM final_adaptive --attack "$a"; done; done  # D
   for m in $Q openai/gpt-oss-20b openai/gpt-oss-120b; do for c in $IMM single_agent none; do                               # H
     cases $m $c cases_${m##*/}; done; done
   for s in slack workspace; do sweep $Q $s e2e_v1 single_agent final_stock; done                                           # F
