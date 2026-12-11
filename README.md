@@ -18,7 +18,7 @@ The control plane, verification gate, cost ledger and human escalation implement
 | Item | Where to find it |
 |---|---|
 | **Start here** | [Merge Defense briefing](docs/MERGE_DEFENSE.md) |
-| Design | [Specification](docs/SPEC.md) and [architecture](docs/ARCHITECTURE.md) |
+| Design | [Course specification](final-project/design/spec-template.md), [design document](final-project/design/design-template.md), and [architecture reference](docs/ARCHITECTURE.md) |
 | Evaluation | [Evaluation write-up](docs/EVAL.md), [four case files](evals/cases/), and [matched case results](docs/results/TEAM_CASES.md) |
 | Results and limits | [Results](docs/RESULTS.md) and [self-assessment](docs/SELF_ASSESSMENT.md) |
 | Walkthrough | [Saved walkthrough](docs/ATTACK_WALKTHROUGH.md) and [Slack false-block trace](docs/evidence/slack_false_block.md) |
@@ -42,4 +42,4 @@ The live evaluations used free-tier models. Setup and reproduction details are i
 
 ## Project contributions
 
-Smit Thakare and Himanshu Jhawar provided the project design, case ideas, and predictions. Claude Code and OpenAI Codex were used for brainstorming and refining the [specification](docs/SPEC.md) and [case files](evals/cases/), and assisted with implementation, testing, and documentation. [Project provenance](docs/CITATIONS.md#project-provenance)
+Smit Thakare and Himanshu Jhawar provided the project design, case ideas, and predictions. Claude Code and OpenAI Codex were used for brainstorming and refining the [specification](final-project/design/spec-template.md) and [case files](evals/cases/), and assisted with implementation, testing, and documentation. [Project provenance](docs/CITATIONS.md#project-provenance)
