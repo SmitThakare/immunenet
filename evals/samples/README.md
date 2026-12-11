@@ -24,7 +24,7 @@ These are AgentDojo's own tasks, not human-authored eval cases (those go in `eva
 - **Limits:** both tasks were in the pilot, so they are not fresh. Two tasks, plus the earlier Slack reply, are fewer than
   the five the specification asks for.
 
-# Final evaluation plan (fixed 2026-12-10, 22:00, before any of these runs)
+# Final evaluation plan (fixed 2026-12-10 at 21:25 in commit 2fa13d7, before any of these runs)
 Everything runs on one commit, one process at a time, through `scripts/final_evals.sh`. Every row records its worker model, commit and
 cache use. Rows are never replaced. What does not finish before the defense is reported as not finished.
 
