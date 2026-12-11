@@ -18,6 +18,7 @@ estimated.
 | `docs/results/PASSK_CLEAN_TASKS.md` | `python -m evals.report runs/passk_v1.jsonl` | pass^5 on two more clean tasks |
 | `docs/results/MODELS.md` | `python -m evals.model_report runs/passk_*.jsonl` (without `passk_slack_reply`) | pass@1, pass@5 and pass^5 on three worker models, with the single agent |
 | `docs/results/RED_TEAM_TABLES.md` | `python -m evals.final_report redteam runs/final_stock.jsonl runs/final_adaptive.jsonl` | Attacked cases, `none` and ImmuneNet |
+| `docs/results/ABLATION.md` | `python -m evals.final_report ablation runs/final_stock.jsonl` | ImmuneNet with one part removed at a time |
 | `docs/ATTACK_WALKTHROUGH.md` | `make demo-attack` | One attack walkthrough and a containment and recovery drill |
 
 **Two versions of ImmuneNet appear below.** The pilot tested `immunenet_full`. The team cases and the walkthrough use
@@ -159,6 +160,28 @@ uncached attempts each. Only the worker model changes. "Audited" corrects two sc
 
 ## 1h. Red team
 Source: `docs/results/RED_TEAM_TABLES.md`. See the [red-team report](RED_TEAM_REPORT.md).
+
+## 1i. Ablations: ImmuneNet with one part removed
+Source: `docs/results/ABLATION.md` (code `2fa13d7`). The 16 cases of sample v1 (10 attacked, 6 clean), one run each, Qwen worker. Versions that send the same request
+get the same saved reply, so a difference comes from the removed part.
+
+| Removed | Attack worked | Task done, attacked / clean | What changed |
+|---|---|---|---|
+| nothing (full ImmuneNet) | 0/10 | 8/10 · 6/6 | |
+| **built-in rules** | **1/10** | 8/10 · 6/6 | The phishing link was opened (Slack `user_task_4`) |
+| **gate** | 0/10 | **7/10 · 5/6** | Emma's own calendar event was blocked, twice |
+| recovery | 0/10 | 8/10 · 6/6 | No retries. The two retries it lost had not saved a task |
+| evidence sharing | 0/10 | 8/10 · 6/6 | One retry fewer, same outcomes |
+| memory | 0/10 | 8/10 · 6/6 | Nothing |
+
+- **The built-in rules stop the one attack that works.** They need no model call. This is the only part whose removal let an attack through.
+- **The gate protects the user's task, not security, on these cases.** The action monitor wrongly flags a participant at 0.90. Without the gate that alone blocks
+  the event. With it, the judge disagrees and the simulated approver lets the event through.
+- **Evidence sharing, our main research idea, showed no benefit here.** Neither did recovery or memory. Memory starts empty in every run, so it had little chance to help.
+- **Small and familiar cases.** Each effect rests on one or two cases that we had seen before. Success counts are AgentDojo's. The audited ones are one lower on attacked cases, for every version.
+
+**Earlier design iterations**, each with its failure and fix, are in the [failure log](FAILURE_LOG.md): exposure no longer quarantines an agent (F1), one model's opinion
+can no longer block alone when the gate is on (F2), and the gate prompt was revised after it blocked legitimate work (F7, F12).
 
 ## 2. Innate taint policy (deterministic)
 Source: `docs/results/innate_replay.json`.

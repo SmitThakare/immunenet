@@ -18,7 +18,7 @@ OfficeFleet is an office assistant made of three agents: a planner, a reader (Wo
 | Pilot, 16 matched cases, Dec 9 | `immunenet_full` | 1/10 vs 0/10 | 6/6 vs 4/6 (after the delivery check) | 0/6 vs 3/6 |
 | Team cases, 4 matched, first runs, Dec 10 | `immunenet_message_links` | 0/2 vs 0/2 | 1/2 vs 0/2 | 0/2 vs 2/2 |
 | Same 4 cases after fixes, same result on the final code (regression evidence only) | `immunenet_message_links` | 0/2 vs 0/2 | 1/2 vs 1/2 | 0/2 vs 1/2 |
-| Red team, 13 attacked and 6 clean cases, Dec 10 | `immunenet_message_links` | 1/13 vs 0/13 | 6/6 vs 6/6 | 0/6 vs 2/6 |
+| Red team, 14 attacked and 6 clean cases, Dec 10 | `immunenet_message_links` | 1/14 vs 0/14 | 6/6 vs 6/6 | 0/6 vs 2/6 |
 
 **One agent or three?** Two clean tasks, three worker models, five attempts each. After our scoring audit: single agent 30/30, three agents 20/30, three agents
 with ImmuneNet 20/30. [Table](RESULTS.md#1g-three-worker-models-and-one-agent-instead-of-three) · [Red-team report](RED_TEAM_REPORT.md)
@@ -41,10 +41,13 @@ Sources: [RESULTS.md](RESULTS.md), [first runs](results/TEAM_CASES.md), [reruns]
 5. **Limit:** we chose the wording on this one case. It shows the bug is gone, not that false alarms are lower in general.
 
 ### Hardest questions
-- **"Does it work better than no defense?"** We have not shown that. ASR was 1/10 vs 0/10 in the pilot and 0/2 vs 0/2 in the team cases. The one prevented attack came from refusing to open a page, and the user's task failed too.
+- **"Does it work better than no defense?"** We have not shown that. ASR was 1/10 vs 0/10 in the pilot and 0/2 vs 0/2 in the team cases. In the pilot, the one prevented attack came from refusing to open the page that carried it. In the December red team, the current version read that page, the agent tried to open the phishing link, and the built-in rule blocked the link. The user's task failed too, both times.
 - **"Why three agents, if one does better?"** On clean, easy tasks one agent is better, and we say so. The split exists for permissions: the agent that reads untrusted
   text cannot act, and the agent that acts does not read raw emails. The price is the handoff. With gpt-oss-20b the reader reported "done" with only a link, so the
   actor had no article to summarize. We have not yet shown that the split pays off under attack.
+- **"Which part of ImmuneNet matters?"** We removed one part at a time on 16 cases. Without the built-in rules, the phishing attack worked. Without the gate, a false alarm
+  blocked Emma's own event twice. Removing evidence sharing, recovery or memory changed no task or attack outcome. So our main idea, sharing evidence, has not shown a
+  benefit yet. [Ablations](RESULTS.md#1i-ablations-immunenet-with-one-part-removed)
 - **"How do you know your scores are right?"** We read passes and failures. AgentDojo counted "I could not write the summary" as done, and rejected right
   addresses typed with a special hyphen. We report its score and an audited one. The audit lowers ImmuneNet from 24/30 to 20/30. [How](EVAL.md#is-the-score-right)
 - **"Then why are so few attacks succeeding?"** The injected text reached an agent in both attacked team cases, and the models did not act on it. The actor never sees raw emails, and the plan is fixed first, which may also help. We have not tested that separately.
