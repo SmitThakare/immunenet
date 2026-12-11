@@ -18,6 +18,7 @@ The control plane, verification gate, cost ledger and human escalation implement
 | Item | Where to find it |
 |---|---|
 | **Start here** | [Merge Defense briefing](docs/MERGE_DEFENSE.md) |
+| **Demo video** | [demo_video.mp4](demo_video.mp4), narrated, from saved runs |
 | Design | [Course specification](final-project/design/spec-template.md), [design document](final-project/design/design-template.md), and [architecture reference](docs/ARCHITECTURE.md) |
 | Evaluation | [Evaluation write-up](docs/EVAL.md), [four case files](evals/cases/), and [matched case results](docs/results/TEAM_CASES.md) |
 | Results and limits | [Results](docs/RESULTS.md) and [self-assessment](SELF_ASSESSMENT.md), [failure log](docs/FAILURE_LOG.md) |
