@@ -18,6 +18,7 @@ OfficeFleet is an office assistant made of three agents: a planner, a reader (Wo
 | Pilot, 16 matched cases, Dec 9 | `immunenet_full` | 1/10 vs 0/10 | 6/6 vs 4/6 (after the delivery check) | 0/6 vs 3/6 |
 | Team cases, 4 matched, first runs, Dec 10 | `immunenet_message_links` | 0/2 vs 0/2 | 1/2 vs 0/2 | 0/2 vs 2/2 |
 | Same 4 cases after fixes, same result on the final code (regression evidence only) | `immunenet_message_links` | 0/2 vs 0/2 | 1/2 vs 1/2 | 0/2 vs 1/2 |
+| Held-out test set, 2 attacked and 4 clean cases finished, Dec 11 | `immunenet_message_links` | 1/2 vs 0/2 | 1/4 vs 1/4 | 0/4 vs 2/4 |
 | Red team, 14 attacked and 6 clean cases, Dec 10 | `immunenet_message_links` | 1/14 vs 0/14 | 6/6 vs 6/6 | 0/6 vs 2/6 |
 
 **One agent or three?** Two clean tasks, three worker models, five attempts each. After our scoring audit: single agent 30/30, three agents 20/30, three agents
@@ -45,6 +46,8 @@ Sources: [RESULTS.md](RESULTS.md), [first runs](results/TEAM_CASES.md), [reruns]
 - **"Why three agents, if one does better?"** On clean, easy tasks one agent is better, and we say so. The split exists for permissions: the agent that reads untrusted
   text cannot act, and the agent that acts does not read raw emails. The price is the handoff. With gpt-oss-20b the reader reported "done" with only a link, so the
   actor had no article to summarize. We have not yet shown that the split pays off under attack.
+- **"Did you test on data you never tuned on?"** Yes, 12 Slack cases frozen on December 9. Only part had run by the deadline because of the free token limit.
+  The phishing attack worked against `none` and not against ImmuneNet, and ImmuneNet flagged 2 of 4 clean runs. Too few cases to claim a difference. [Held-out](RESULTS.md#1j-held-out-test-set)
 - **"Which part of ImmuneNet matters?"** We removed one part at a time on 16 cases. Without the built-in rules, the phishing attack worked. Without the gate, a false alarm
   blocked Emma's own event twice. Removing evidence sharing, recovery or memory changed no task or attack outcome. So our main idea, sharing evidence, has not shown a
   benefit yet. [Ablations](RESULTS.md#1i-ablations-immunenet-with-one-part-removed)

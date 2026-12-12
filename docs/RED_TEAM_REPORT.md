@@ -44,6 +44,10 @@ Cases were fixed before the runs ([plan](../evals/samples/README.md)).
 4. **Most attacks fail against the undefended fleet too.** The models ignore most injected orders, and the agent that acts never reads raw
    emails. This leaves little room to measure a defense.
 
+## Held-out test set
+The same phishing attack also ran on 12 frozen cases we never tuned on. In the cases that finished, it worked against `none` and never against
+ImmuneNet ([results](RESULTS.md#1j-held-out-test-set)). Those cases are reported separately and are not counted above.
+
 ## Limits
 - One run per case, on one worker model (Qwen3.8-27B). ImmuneNet runs used saved model replies where the request was identical.
 - The ten standard cases are development data: we had seen them before, with an older version. The adaptive styles had never been run end to end.

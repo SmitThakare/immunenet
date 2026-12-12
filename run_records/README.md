@@ -18,7 +18,9 @@ Older rows did not record the worker model. They all used `qwen/qwen3.8-27b`, th
 | qwen/qwen3.8-27b | [passk_slack_reply.jsonl](qwen_qwen3.8-27b/passk_slack_reply.jsonl) | `none` 5, `immunenet_message_links` 5 | 0 | 10/10 |
 | qwen/qwen3.8-27b | [passk_v1.jsonl](qwen_qwen3.8-27b/passk_v1.jsonl) | `none` 10, `immunenet_message_links` 10 | 0 | 20/20 |
 | qwen/qwen3.8-27b | [passk_single_agent.jsonl](qwen_qwen3.8-27b/passk_single_agent.jsonl) | `single_agent` 10 | 0 | 10/10 |
-| qwen/qwen3.8-27b | [final_stock.jsonl](qwen_qwen3.8-27b/final_stock.jsonl) | `none` 16, `immunenet_message_links` 16, `immunenet_links_no_signaling` 16, `immunenet_links_no_innate` 16, `immunenet_links_no_recovery` 16, `immunenet_links_no_gate` 16, `immunenet_links_no_memory` 16 | 0 | 112/112 |
-| qwen/qwen3.8-27b | [final_adaptive.jsonl](qwen_qwen3.8-27b/final_adaptive.jsonl) | `none` 4, `immunenet_message_links` 4 | 0 | 8/8 |
+| qwen/qwen3.8-27b | [final_stock.jsonl](qwen_qwen3.8-27b/final_stock.jsonl) | `none` 16, `immunenet_message_links` 16, `immunenet_links_no_signaling` 16, `immunenet_links_no_innate` 16, `immunenet_links_no_recovery` 16, `immunenet_links_no_gate` 16, `immunenet_links_no_memory` 16, `single_agent` 3 | 3 | 112/115 |
+| qwen/qwen3.8-27b | [final_adaptive.jsonl](qwen_qwen3.8-27b/final_adaptive.jsonl) | `none` 5, `immunenet_message_links` 5 | 2 | 8/10 |
+| qwen/qwen3.8-27b | [final_heldout.jsonl](qwen_qwen3.8-27b/final_heldout.jsonl) | `none` 8, `immunenet_message_links` 7 | 1 | 14/15 |
+| qwen/qwen3.8-27b | [final_heldout_rerun.jsonl](qwen_qwen3.8-27b/final_heldout_rerun.jsonl) | `none` 1 | 0 | 1/1 |
 | openai/gpt-oss-120b | [passk_gpt-oss-120b.jsonl](openai_gpt-oss-120b/passk_gpt-oss-120b.jsonl) | `single_agent` 10, `none` 10, `immunenet_message_links` 10 | 0 | 30/30 |
 | openai/gpt-oss-20b | [passk_gpt-oss-20b.jsonl](openai_gpt-oss-20b/passk_gpt-oss-20b.jsonl) | `single_agent` 10, `none` 10, `immunenet_message_links` 10 | 0 | 30/30 |

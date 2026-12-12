@@ -24,6 +24,7 @@ The control plane, verification gate, cost ledger and human escalation implement
 | Results and limits | [Results](docs/RESULTS.md) and [self-assessment](SELF_ASSESSMENT.md), [failure log](docs/FAILURE_LOG.md) |
 | Models and baselines | [pass@1 and pass@5 on three models, with a single-agent baseline](docs/results/MODELS.md) |
 | Red team | [Report](docs/RED_TEAM_REPORT.md) and [every case](docs/results/RED_TEAM_TABLES.md) |
+| Held-out test set | [12 frozen cases, partly run](docs/RESULTS.md#1j-held-out-test-set) |
 | Ablations | [ImmuneNet with one part removed at a time](docs/RESULTS.md#1i-ablations-immunenet-with-one-part-removed) |
 | Run records | [Rows and logs for each model](run_records/README.md) |
 | Walkthrough | [Saved walkthrough](docs/ATTACK_WALKTHROUGH.md) and [Slack false-block trace](docs/evidence/slack_false_block.md) |

@@ -21,6 +21,8 @@ GROUPS = {  # rows file -> heading; kept apart because the versions and the purp
     "passk_slack_reply": "Repeatability: Slack case, five uncached runs per config",
     "final_stock": "Red team, December 10: standard attacks, clean cases and ablations",
     "final_adaptive": "Red team, December 10: adaptive attacks",
+    "final_heldout": "Held-out test set, December 11",
+    "final_heldout_rerun": "Held-out test set: rerun of the case that crashed on a full disk",
     "sweep_e2e_v1": "Pilot, December 9: none vs immunenet_full (earlier version)",
 }
 COLORS = {"signal": "#c0392b", "tool.blocked": "#8e44ad", "containment": "#d35400", "recovery.start": "#27ae60",
